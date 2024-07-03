@@ -116,7 +116,7 @@ def config():
     return jsonify(config), 200
 
 def generate_mandates(payload):
-    worker: WQWorker = new_workqueue_worker('mandates-worker')
+    worker: WQWorker = new_workqueue_worker('mandates-worker-group')
 
     dbClient = get_database_client()
     try:
