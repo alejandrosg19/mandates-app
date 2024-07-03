@@ -10,7 +10,7 @@ def get_database_client():
     if application == 'local':
         return InFileDatabase()
     else:
-        return KVSDataBase(config={"KVS_CONTAINER_NAME": "mandates-db"})
+        return KVSDataBase(config={"KVS_CONTAINER_NAME": "mandates-db-stg"})
 
 def add_to_lastest_generations(dbClient, task_id):
     latest_tasks = dbClient.get('latest_tasks')
