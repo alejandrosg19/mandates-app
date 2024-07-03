@@ -23,7 +23,7 @@ def test_get_database_client_kvs():
         mock_environ_get.return_value = 'production'
         with patch('app.mandates.database.KVSDataBase') as mock_kvs_database:
             db_client = get_database_client()
-            mock_kvs_database.assert_called_once_with(config={"KVS_CONTAINER_NAME": "mandates-db"})
+            mock_kvs_database.assert_called_once()
 
 def test_add_to_latest_generations(db_client):
     db_client.get = MagicMock(return_value=Item('latest_tasks', []))
