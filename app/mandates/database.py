@@ -1,3 +1,4 @@
+"""Database helper functions"""
 from melitk.kvsclient import KVSDataBase, Item
 from os import environ
 from melitk.kvsclient.exceptions import KeyNotFoundError
@@ -20,6 +21,9 @@ def add_to_lastest_generations(dbClient, task_id):
 
     dbClient.update('latest_tasks', latest_tasks)
 
+def get_latest_generations(dbClient):
+    latest_tasks = dbClient.get('latest_tasks')
+    dbClient.bulk_get(latest_tasks.value)
 
 class InFileDatabase:
     """Database for local development"""

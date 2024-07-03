@@ -1,4 +1,4 @@
-"""Module with ping endpoint."""
+"""Module with mandates endpoints."""
 from app.mandates.database import get_database_client
 from app.mandates.mandates import Mandates
 from flask import Blueprint, render_template, jsonify, request, Response
