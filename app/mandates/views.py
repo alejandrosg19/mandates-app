@@ -1,0 +1,153 @@
+"""Module with ping endpoint."""
+from app.mandates.database import get_database_client
+from app.mandates.mandates import Mandates
+from flask import Blueprint, render_template, jsonify, request, Response
+from melitk.kvsclient import Item
+from melitk.kvsclient.exceptions import KeyNotFoundError
+from melitk.workqueues import new_workqueue_standard_producer, WQStandardProducer, StandardProduceResponse
+from http import HTTPStatus
+import threading
+from melitk.workqueues import WQWorker, new_workqueue_worker
+import uuid
+from datetime import datetime
+from os import environ
+
+mandates = Blueprint(
+    "mandates", 
+    __name__,
+    static_url_path='',
+    static_folder='../../frontend/dist/mandates',
+    template_folder='../../frontend/dist'
+)
+
+
+@mandates.route("/start-task", methods=["POST"])
+def start_task():
+    dbClient = get_database_client()
+
+    config = dbClient.get('config')
+    generationTask = {
+        'id': str(uuid.uuid4()),
+        'config': config.value,
+        'status': 'queued',
+        'queued_at': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        'progress': 0
+    }
+
+    producer: WQStandardProducer = new_workqueue_standard_producer("mandates-queue")
+    response: StandardProduceResponse = producer.produce(generationTask)
+    generationTask['queue_task_id'] = response.task_id
+
+    item = Item(generationTask['id'], generationTask)
+    dbClient.put(item)
+    return jsonify(generationTask), 201
+
+@mandates.route("/get_task/<task_id>", methods=["get"])
+def get_task(task_id):
+    dbClient = get_database_client()
+    try:
+        item = dbClient.get(task_id)
+        return jsonify(item.value), 200
+    except KeyNotFoundError:
+        return Response(status=HTTPStatus.NOT_FOUND)
+
+@mandates.route("/config", methods=["GET", "POST"])
+def config():
+    dbClient = get_database_client()
+    if request.method == 'POST':
+        newConfig = request.get_json()
+        item = Item('config', newConfig)
+        dbClient.update(item)
+        return jsonify(newConfig), 200
+
+    config = None
+    try:
+        item = dbClient.get('config')
+        config = item.value
+    except KeyNotFoundError:
+        defaultConfig = {
+            'questions': [
+                {
+                    "text": "¿Necesita el emisor modificar su implementación debido a las nuevas regulaciones?",
+                    "field": "Para Emisores",
+                    "prompt": "You must respond with 'yes' or 'not' in spanish.",
+                    "yesOrNo": True,
+                },
+                {
+                    "text": "¿Estos cambios afectan a los emisores en algún país de Latinoamérica?",
+                    "field": "Para Latinoamérica",
+                    "prompt": "You must respond with 'yes' or 'not' in spanish.",
+                    "yesOrNo": True,
+                },
+                {
+                    "text": "¿Me puedes hacer un breve resumen resaltando lo más importante?",
+                    "field": "Detalles de Campos",
+                    "prompt": "You must answer with 100 words or less.",
+                    "yesOrNo": False,
+                },
+            ],
+            'domains': [
+                {"domain_name": "mastercard-m-an8303-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an8425-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9036-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9089-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9186-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9302-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9333-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9341-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9385-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9410-es-la", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an9428-en-us", "date": "Abril 2024"},
+                {"domain_name": "test-file-AI14030", "date": "Abril 2024"},
+                {"domain_name": "test-file-AI14062", "date": "Abril 2024"},
+                {"domain_name": "test-file-AI14031", "date": "Abril 2024"},
+                {"domain_name": "test-file-AI3953", "date": "Abril 2024"},
+                {"domain_name": "test-file-AI13851", "date": "Abril 2024"},
+                {"domain_name": "test-file-AI13842", "date": "Abril 2024"},
+                {"domain_name": "mastercard-m-an8420-en-us", "date": "Mayo 2024"}
+            ]
+        }
+
+        item = Item('config', defaultConfig)
+        dbClient.put(item)
+        config = defaultConfig
+
+
+    return jsonify(config), 200
+
+def generate_mandates(payload):
+    worker: WQWorker = new_workqueue_worker('mandates-worker')
+
+    dbClient = get_database_client()
+    try:
+        mandates = Mandates({
+            "user_name": "cescobedo",
+            "api_client": "app",
+            "base_url": "http://insights-service.melisystems.com/v1"
+        }, payload['id'], dbClient)
+
+        mandates.run(payload['config']['domains'], payload['config']['questions'])
+        worker.send_success_task_result(payload.task_token)
+    except Exception as e:
+        task = dbClient.get(payload['id'])
+        task.value['status'] = 'failed'
+        dbClient.update(task)
+        worker.send_error_task_result(payload.task_token)
+
+def start_background_generation(payload):
+    th = threading.Thread(target=generate_mandates, args=[payload])
+    th.start()
+
+@mandates.route("/accept_task", methods=['POST'])
+def post():
+    try:
+        payload = request.get_json()
+        start_background_generation(payload)
+        return Response(WQWorker.build_accept_task_assignment(), status=HTTPStatus.OK, mimetype = 'application/json')
+    except Exception as e:
+        return Response(status=HTTPStatus.BAD_REQUEST)
+
+@mandates.route('/', defaults={'path': ''})
+@mandates.route('/<path:path>')
+def index(path):
+    return render_template('index.html')

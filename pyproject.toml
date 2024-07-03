@@ -1,0 +1,50 @@
+[tool.poetry]
+name = "bari_ai_mandates_app"
+version = "0.1.0"
+description = ""
+authors = ["cescobedo <cosme.escobedo@mercadolibre.com.mx>"]
+classifiers = [
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Software Development",
+]
+
+
+[tool.poetry.dependencies]
+python = ">=3.8.1,<4"
+flask-restx = "^1.1.0"
+newrelic = "^8.11"
+flask = "^2.3.2"
+melitk-logging = "^1.3.4"
+melitk-restclient = "^3.9.0"
+melitk-kvsclient = "^3.2.5"
+melitk-workqueues = "^1.2.4"
+jinja2 = ">=3.1.3"
+werkzeug = ">=3.0.3"
+
+
+[tool.poetry.dev-dependencies]
+flake8 = "^4.0.1"
+pre-commit = "^2.20.0"
+pytest = "^7.0.0"
+pytest-flask = "^1.2.0"
+bandit = "^1.7.1"
+mypy = "^0.931"
+pylint = "^2.12.2"
+black = "^22.1.0"
+
+
+[[tool.poetry.source]]
+name = "meli"
+url = "https://pypi.artifacts.furycloud.io/simple/"
+
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
