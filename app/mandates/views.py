@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from os import environ
 
-mandates = Blueprint(
+mandates_app = Blueprint(
     "mandates", 
     __name__,
     static_url_path='',
@@ -21,7 +21,7 @@ mandates = Blueprint(
 )
 
 
-@mandates.route("/start-task", methods=["POST"])
+@mandates_app.route("/start-task", methods=["POST"])
 def start_task():
     dbClient = get_database_client()
 
@@ -42,7 +42,7 @@ def start_task():
     dbClient.put(item)
     return jsonify(generationTask), 201
 
-@mandates.route("/get_task/<task_id>", methods=["get"])
+@mandates_app.route("/get_task/<task_id>", methods=["get"])
 def get_task(task_id):
     dbClient = get_database_client()
     try:
@@ -51,7 +51,7 @@ def get_task(task_id):
     except KeyNotFoundError:
         return Response(status=HTTPStatus.NOT_FOUND)
 
-@mandates.route("/config", methods=["GET", "POST"])
+@mandates_app.route("/config", methods=["GET", "POST"])
 def config():
     dbClient = get_database_client()
     if request.method == 'POST':
@@ -138,7 +138,7 @@ def start_background_generation(payload):
     th = threading.Thread(target=generate_mandates, args=[payload])
     th.start()
 
-@mandates.route("/accept_task", methods=['POST'])
+@mandates_app.route("/accept_task", methods=['POST'])
 def post():
     try:
         payload = request.get_json()
@@ -147,7 +147,7 @@ def post():
     except Exception as e:
         return Response(status=HTTPStatus.BAD_REQUEST)
 
-@mandates.route('/', defaults={'path': ''})
-@mandates.route('/<path:path>')
+@mandates_app.route('/', defaults={'path': ''})
+@mandates_app.route('/<path:path>')
 def index(path):
     return render_template('index.html')
