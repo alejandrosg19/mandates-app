@@ -69,14 +69,14 @@ def test_infiledatabase_get_non_existing_key():
         with pytest.raises(KeyNotFoundError, match='key not found: test_key'):
             db.get('test_key')
 
-def test_infiledatabase_put():
+def test_infiledatabase_save():
     db = InFileDatabase()
     with patch('builtins.open', mock_open()) as mock_file:
-        db.put(Item('test_key', {"key": "value"}))
+        db.save(Item('test_key', {"key": "value"}))
         mock_file.assert_called_once_with(os.path.join(os.path.dirname(database.__file__), 'data', 'test_key.json'), 'w')
 
 def test_infiledatabase_update():
     db = InFileDatabase()
-    with patch('app.mandates.database.InFileDatabase.put') as mock_put:
+    with patch('app.mandates.database.InFileDatabase.save') as mock_save:
         db.update(Item('test_key', {"key": "value"}))
-        mock_put.assert_called_once_with(Item('test_key', {"key": "value"}))
+        mock_save.assert_called_once_with(Item('test_key', {"key": "value"}))

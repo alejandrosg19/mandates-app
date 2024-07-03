@@ -39,7 +39,7 @@ def start_task():
     generationTask['queue_task_id'] = response.task_id
 
     item = Item(generationTask['id'], generationTask)
-    dbClient.put(item)
+    dbClient.save(item)
     return jsonify(generationTask), 201
 
 @mandates_app.route("/get_task/<task_id>", methods=["get"])
@@ -109,7 +109,7 @@ def config():
         }
 
         item = Item('config', defaultConfig)
-        dbClient.put(item)
+        dbClient.save(item)
         config = defaultConfig
 
 

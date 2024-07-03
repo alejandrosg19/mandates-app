@@ -10,7 +10,7 @@ def get_database_client():
     if application == 'local':
         return InFileDatabase()
     else:
-        return KVSDataBase(config={"KVS_CONTAINER_NAME": "mandates-db-stg"})
+        return KVSDataBase(config={"KVS_CONTAINER_NAME": "mandates-db"})
 
 def add_to_lastest_generations(dbClient, task_id):
     latest_tasks = dbClient.get('latest_tasks')
@@ -44,10 +44,10 @@ class InFileDatabase:
         else:
             raise KeyNotFoundError(f"key not found: {key}")
 
-    def put(self, item):
+    def save(self, item):
         file_path = self._get_file_path(item.key)
         with open(file_path, 'w') as f:
             json.dump(item.value, f)
 
     def update(self, item):
-        self.put(item)
+        self.save(item)
