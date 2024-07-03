@@ -1,7 +1,7 @@
 """Module with mandates endpoints."""
 from app.mandates.database import get_database_client
 from app.mandates.mandates import Mandates
-from flask import Blueprint, render_template, jsonify, request, Response
+from flask import Blueprint, render_template, jsonify, request, Response, current_app
 from melitk.kvsclient import Item
 from melitk.kvsclient.exceptions import KeyNotFoundError
 from melitk.workqueues import new_workqueue_standard_producer, WQStandardProducer, StandardProduceResponse
@@ -10,7 +10,6 @@ import threading
 from melitk.workqueues import WQWorker, new_workqueue_worker
 import uuid
 from datetime import datetime
-from os import environ
 
 mandates_app = Blueprint(
     "mandates", 
@@ -20,6 +19,15 @@ mandates_app = Blueprint(
     template_folder='../../frontend/dist'
 )
 
+
+@mandates_app.route('/', defaults={'path': ''})
+@mandates_app.route("/<string:path>")
+@mandates_app.route("/<string:path>/<string:path2>")
+@mandates_app.route('/<path:path>')
+def index(path, path2 = 2):
+    if path.endswith('.js') or path.endswith('.css'):
+        return mandates_app.send_static_file(path)
+    return render_template('index.html')
 
 @mandates_app.route("/start-task", methods=["POST"])
 def start_task():
@@ -119,17 +127,18 @@ def generate_mandates(payload):
     worker: WQWorker = new_workqueue_worker('mandates-worker-group')
 
     dbClient = get_database_client()
+    task_input = payload['input']
     try:
         mandates = Mandates({
             "user_name": "cescobedo",
             "api_client": "app",
             "base_url": "http://insights-service.melisystems.com/v1"
-        }, payload['id'], dbClient)
+        }, task_input['id'], dbClient)
 
-        mandates.run(payload['config']['domains'], payload['config']['questions'])
+        mandates.run(payload['config']['domains'], task_input['config']['questions'])
         worker.send_success_task_result(payload.task_token)
     except Exception as e:
-        task = dbClient.get(payload['id'])
+        task = dbClient.get(task_input['id'])
         task.value['status'] = 'failed'
         dbClient.update(task)
         worker.send_error_task_result(payload.task_token)
@@ -146,8 +155,3 @@ def post():
         return Response(WQWorker.build_accept_task_assignment(), status=HTTPStatus.OK, mimetype = 'application/json')
     except Exception as e:
         return Response(status=HTTPStatus.BAD_REQUEST)
-
-@mandates_app.route('/', defaults={'path': ''})
-@mandates_app.route('/<path:path>')
-def index(path):
-    return render_template('index.html')
