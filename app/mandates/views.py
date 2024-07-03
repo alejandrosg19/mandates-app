@@ -135,13 +135,13 @@ def generate_mandates(payload):
             "base_url": "http://insights-service.melisystems.com/v1"
         }, task_input['id'], dbClient)
 
-        mandates.run(payload['config']['domains'], task_input['config']['questions'])
-        worker.send_success_task_result(payload.task_token)
+        mandates.run(task_input['config']['domains'], task_input['config']['questions'])
+        worker.send_success_task_result(payload['task_token'])
     except Exception as e:
         task = dbClient.get(task_input['id'])
         task.value['status'] = 'failed'
         dbClient.update(task)
-        worker.send_error_task_result(payload.task_token)
+        worker.send_error_task_result(payload['task_token'])
 
 def start_background_generation(payload):
     th = threading.Thread(target=generate_mandates, args=[payload])
