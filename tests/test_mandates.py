@@ -6,6 +6,7 @@ from melitk.kvsclient.exceptions import KeyNotFoundError
 @patch('app.mandates.views.new_workqueue_standard_producer')
 def test_start_task(mock_producer, mock_db_client, client):
     mock_db_client.return_value.get.return_value = MagicMock(value={'some': 'config'})
+    mock_db_client.return_value.get.return_value = MagicMock(value=[])
     mock_producer.return_value.produce.return_value = MagicMock(task_id='mocked_task_id')
 
     response = client.post('/mandates/start-task')

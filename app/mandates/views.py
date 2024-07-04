@@ -1,5 +1,5 @@
 """Module with mandates endpoints."""
-from app.mandates.database import get_database_client
+from app.mandates.database import add_to_lastest_generations, get_database_client, get_latest_generations
 from app.mandates.mandates import Mandates
 from flask import Blueprint, render_template, jsonify, request, Response, current_app
 from melitk.kvsclient import Item
@@ -46,8 +46,11 @@ def start_task():
     response: StandardProduceResponse = producer.produce(generationTask)
     generationTask['queue_task_id'] = response.task_id
 
+
     item = Item(generationTask['id'], generationTask)
     dbClient.save(item)
+
+    add_to_lastest_generations(dbClient, generationTask['id'])
     return jsonify(generationTask), 201
 
 @mandates_app.route("/get_task/<task_id>", methods=["get"])
@@ -123,6 +126,14 @@ def config():
 
     return jsonify(config), 200
 
+@mandates_app.route('/latest_tasks')
+def latest_tasks():
+    dbClient = get_database_client()
+    tasks = get_latest_generations(dbClient)
+    return jsonify(tasks), 200
+
+
+# Worker
 def generate_mandates(payload):
     worker: WQWorker = new_workqueue_worker('mandates-worker-group')
 

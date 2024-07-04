@@ -66,11 +66,6 @@ class Mandates:
     def _get_domain_file(self, domain_name: str) -> dict:
         """Obtains an AI Assistant domain information"""
         domain_info = self.assistant.get_domain_info(domain_name)
-        domain_info = {
-            'sources': [{
-                'extra_data': [{'name': 'test.txt', 'url': 'https://google.com'}],
-            }],
-        }
         source = domain_info["sources"][0]
         extra_data = source["extra_data"][0]
         file_name = extra_data["name"]
@@ -79,6 +74,7 @@ class Mandates:
             "name": file_name,
             "url": file_url,
         }
+
     def _ask_question(self, conversation_id: str, question: str, additional_prompt: str, yes_no_prompt: bool) -> str:
         answer = self._chat_with_prompt(
             conversation_id,

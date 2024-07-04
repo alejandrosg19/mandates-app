@@ -1,5 +1,6 @@
 """Database helper functions"""
 from melitk.kvsclient import KVSDataBase, Item
+from melitk.kvsclient.item.item import ItemsCollection
 from os import environ
 from melitk.kvsclient.exceptions import KeyNotFoundError
 import os
@@ -13,17 +14,28 @@ def get_database_client():
         return KVSDataBase(config={"KVS_CONTAINER_NAME": "mandates-db"})
 
 def add_to_lastest_generations(dbClient, task_id):
-    latest_tasks = dbClient.get('latest_tasks')
+    key = 'latest_tasks'
+    try:
+        latest_tasks = dbClient.get(key)
+    except KeyNotFoundError:
+        latest_tasks = Item(key, [])
+        dbClient.save(latest_tasks)
+
     latest_tasks.value.append(task_id)
 
     if len(latest_tasks.value) > 0:
         latest_tasks.value = latest_tasks.value[-10:]
 
-    dbClient.update('latest_tasks', latest_tasks)
+    dbClient.update(latest_tasks)
 
 def get_latest_generations(dbClient):
     latest_tasks = dbClient.get('latest_tasks')
-    dbClient.bulk_get(latest_tasks.value)
+    result = dbClient.bulk_get(latest_tasks.value)
+
+    values = [x.value for x in result.ok]
+
+    return values 
+
 
 class InFileDatabase:
     """Database for local development"""
@@ -51,3 +63,15 @@ class InFileDatabase:
 
     def update(self, item):
         self.save(item)
+
+    def bulk_get(self, keys):
+        collection = ItemsCollection()
+        for key in keys:
+            try:
+                item = self.get(key)
+                collection.ok.append(item)
+            except KeyNotFoundError:
+                collection.not_found.append(key)
+        return collection
+
+

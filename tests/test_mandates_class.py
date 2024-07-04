@@ -42,7 +42,8 @@ def test_create_conversation(mandates_instance, mock_assistant):
     assert result == "new_conv_id"
     mock_assistant.create_conversation.assert_called_once()
 
-def test_get_domain_file(mandates_instance):
+def test_get_domain_file(mandates_instance, mock_assistant):
+    mock_assistant.get_domain_info.return_value = {"sources": [{"extra_data": [{"name": "test.txt", "url": "https://google.com"}]}]}
     result = mandates_instance._get_domain_file("test_domain")
     assert result == {"name": "test.txt", "url": "https://google.com"}
 
@@ -61,7 +62,7 @@ def test_ask_question(mandates_instance, question, additional_prompt, yes_no_pro
         result = mandates_instance._ask_question("conv_id", question, additional_prompt, yes_no_prompt)
         assert result == expected
 
-def test_run(mandates_instance, mock_db_client):
+def test_run(mandates_instance, mock_db_client, mock_assistant):
     domains = [{"domain_name": "test_domain", "date": "2024-04-01"}]
     questions = [
         {"field": "Q1", "text": "Question 1", "prompt": "Prompt 1", "yesOrNo": True},
@@ -69,7 +70,8 @@ def test_run(mandates_instance, mock_db_client):
     ]
     
     mock_db_client.get.return_value = Item("test_task_id", {"status": "queued", "progress": 0})
-    
+    mock_assistant.get_domain_info.return_value = {"name": "test.txt", "url": "https://test.com"}
+
     with patch.object(mandates_instance, '_create_conversation', return_value="conv_id"), \
          patch.object(mandates_instance, '_ask_question', side_effect=["Sí", "Answer 2"]), \
          patch.object(mandates_instance, '_get_domain_file', return_value={"name": "test.txt", "url": "https://test.com"}):
