@@ -128,7 +128,7 @@ class Mandates:
                 domainResult['brand'] = brand
                 domainResult['file_name'] = file_info['name']
                 domainResult['file_url'] = file_info['url']
-                domainResult['assistant_url'] = f"https://insights-webchat.adminml.com/webchat/{domain}"
+                domainResult['assistant_url'] = f"https://insights-webchat.adminml.com/webchat/{domain['domain_name']}"
                 domainResult['date'] = date
 
                 data.append(domainResult)
