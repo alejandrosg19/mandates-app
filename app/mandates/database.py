@@ -34,7 +34,8 @@ def get_latest_generations(dbClient):
 
     values = [x.value for x in result.ok]
 
-    return values 
+    sorted_values = sorted(values, key=lambda x: x['queued_at'], reverse=True)
+    return sorted_values 
 
 
 class InFileDatabase:

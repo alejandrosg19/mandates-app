@@ -69,16 +69,27 @@ function Questions() {
                   />
                 </label>
               </div>
-              <div className="form-control">
-                <label className="label cursor-pointer">
-                  <input 
-                    onChange={e => updateQuestion(index, 'yesOrNo', e.target.checked)} 
-                    checked={question.yesOrNo} type="checkbox" 
-                    defaultChecked 
-                    className="checkbox mr-2" 
-                  />
-                  <span className="label-text">Responder solo 'Sí' o 'No'</span>
-                </label>
+              <div className="col-span-6 flex space-x-4">
+                <div className="form-control">
+                  <label className="label cursor-pointer">
+                    <input 
+                      onChange={e => updateQuestion(index, 'yesOrNo', e.target.checked)} 
+                      checked={question.yesOrNo} type="checkbox" 
+                      className="checkbox mr-2" 
+                    />
+                    <span className="label-text">Responder solo 'Sí' o 'No'</span>
+                  </label>
+                </div>
+                <div className="form-control">
+                  <label className="label cursor-pointer">
+                    <input 
+                      onChange={e => updateQuestion(index, 'deleteMessages', e.target.checked)} 
+                      checked={question.deleteMessages} type="checkbox" 
+                      className="checkbox mr-2" 
+                    />
+                    <span className="label-text">Eliminar mensajes anteriores</span>
+                  </label>
+                </div>
               </div>
               <div className="col-span-6">
                 <label className="form-control w-full">

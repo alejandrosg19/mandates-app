@@ -118,6 +118,8 @@ class Mandates:
                     domainResult[question['field']] = self._ask_question(conversation_id, question['text'], question['prompt'], question['yesOrNo'])
                     task.value['progress'] += progressPerQuestion
                     self.dbClient.update(task)
+                    if question.get('deleteMessages', False):
+                        self.assistant.delete_messages(conversation_id)
 
                 file_info = self._get_domain_file(domain['domain_name'])
                 brand = "visa"
