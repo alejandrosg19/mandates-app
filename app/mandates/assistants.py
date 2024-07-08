@@ -117,7 +117,7 @@ class AIAssistant:
     def delete_messages(self, conversation_id):
         """Deletes messages from a conversation"""
         messages_url = f"{self.base_url}/conversations/{conversation_id}/messages"
-        response = self.rest_client.delete(messages_url)
+        response = self.rest_client.delete(messages_url, headers=self._http_headers)
         if response.status_code != 204:
             json_response = response.json()
             title = json_response["title"]
