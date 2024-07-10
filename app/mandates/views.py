@@ -10,7 +10,9 @@ import threading
 from melitk.workqueues import WQWorker, new_workqueue_worker
 import uuid
 from datetime import datetime
+from melitk import logging
 
+logger = logging.getLogger(__name__)
 mandates_app = Blueprint(
     "mandates", 
     __name__,
@@ -152,6 +154,7 @@ def generate_mandates(payload):
         task = dbClient.get(task_input['id'])
         task.value['status'] = 'failed'
         dbClient.update(task)
+        logger.exception(e)
         worker.send_error_task_result(payload['task_token'])
 
 def start_background_generation(payload):

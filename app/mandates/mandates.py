@@ -97,7 +97,7 @@ class Mandates:
         data = []
         llmConfig = {
           "type": "chat-open-ai",
-          "model": "gpt-4-turbo-preview",
+          "model": "gpt-4o",
           "temperature": 0.4,
           "top_p": 1,
           "frequency_penalty": 0.5,
