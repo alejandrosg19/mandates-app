@@ -117,7 +117,7 @@ class Mandates:
                 for question in questions:
                     if question.get('deleteMessages', False):
                         self.assistant.delete_messages(conversation_id)
-                    domainResult[question['field']] = self._ask_question(conversation_id, question['text'], question['prompt'], question['yesOrNo'])
+                    domainResult[question['field']] = self._ask_question(conversation_id, question['text'], question['prompt'], question.get('yesOrNo', False))
                     task.value['progress'] += progressPerQuestion
                     self.dbClient.update(task)
 
