@@ -58,7 +58,6 @@ def test_ask_question(mandates_instance, question, additional_prompt, yes_no_pro
             mock_chat.return_value = "Yes" if expected == "Sí" else "No"
         else:
             mock_chat.return_value = expected
-        
         result = mandates_instance._ask_question("conv_id", question, additional_prompt, yes_no_prompt)
         assert result == expected
 
