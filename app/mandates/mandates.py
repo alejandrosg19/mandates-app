@@ -83,7 +83,8 @@ class Mandates:
         )
 
         if yes_no_prompt:
-            answer_yes = answer.lower().find("no") == -1
+            lower_answer = answer.lower()
+            answer_yes = lower_answer.startswith("sí") or lower_answer.startswith("si") or lower_answer.startswith("yes")
             return 'Sí' if answer_yes else 'No'
 
         return answer
