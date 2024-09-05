@@ -1,10 +1,12 @@
 """Class for mandates analize"""
-from app.mandates.database import get_database_client
+
 from melitk import logging
-from . import assistants
+from app.infra import assistants
 
 logger = logging.getLogger(__name__)
-class Mandates:
+
+
+class MandatesService:
     """Class to interact with fury AI Assistant for mandates analizing"""
 
     _PROMPT = (
@@ -30,7 +32,7 @@ class Mandates:
         "Question: {question}"
     )
 
-    def __init__(self, configuration: dict, task_id: str, dbClient) -> None:
+    def __init__(self, configuration: dict, task_id: str, db_client) -> None:
         self.configuration = configuration
         self.assistant = assistants.AIAssistant(
             base_url=configuration["base_url"],
@@ -38,13 +40,11 @@ class Mandates:
             api_client=configuration["api_client"],
         )
         self.task_id = task_id
-        self.dbClient = dbClient 
+        self.db_client = db_client
 
-    def _chat_with_prompt(
-        self, conversation_id: str, question: str, additional_prompt: str
-    ) -> str:
+    def _chat_with_prompt(self, conversation_id: str, question: str, additional_prompt: str) -> str:
         """Initiates a chat with the AI Assistant"""
-        complete_prompt = Mandates._PROMPT % (additional_prompt)
+        complete_prompt = MandatesService._PROMPT % (additional_prompt)
         response = self.assistant.chat(
             conversation_id=conversation_id,
             question=question,
@@ -56,10 +56,8 @@ class Mandates:
     def _create_conversation(self, domain_name: str, llm: dict) -> str:
         """Creates a conversation chat with the AI Assistant"""
         yes_no_prompt = ""
-        complete_prompt = Mandates._PROMPT % (yes_no_prompt)
-        response = self.assistant.create_conversation(
-            domain_name=domain_name, use_history=True, prompt=complete_prompt, llm=llm
-        )
+        complete_prompt = MandatesService._PROMPT % (yes_no_prompt)
+        response = self.assistant.create_conversation(domain_name=domain_name, use_history=True, prompt=complete_prompt, llm=llm)
 
         return response["id"]
 
@@ -75,7 +73,13 @@ class Mandates:
             "url": file_url,
         }
 
-    def _ask_question(self, conversation_id: str, question: str, additional_prompt: str, yes_no_prompt: bool) -> str:
+    def _ask_question(
+        self,
+        conversation_id: str,
+        question: str,
+        additional_prompt: str,
+        yes_no_prompt: bool,
+    ) -> str:
         answer = self._chat_with_prompt(
             conversation_id,
             question,
@@ -85,54 +89,57 @@ class Mandates:
         if yes_no_prompt:
             lower_answer = answer.lower()
             answer_yes = lower_answer.startswith("sí") or lower_answer.startswith("si") or lower_answer.startswith("yes")
-            return 'Sí' if answer_yes else 'No'
+            return "Sí" if answer_yes else "No"
 
         return answer
 
     def run(self, domains, questions):
         """Asks questions in the domain"""
-        task = self.dbClient.get(self.task_id)
-        task.value['status'] = 'started'
-        self.dbClient.update(task)
+        task = self.db_client.get(self.task_id)
+        task.value["status"] = "started"
+        self.db_client.update(task)
 
         data = []
         llmConfig = {
-          "type": "chat-open-ai",
-          "model": "gpt-4o",
-          "temperature": 0.4,
-          "top_p": 1,
-          "frequency_penalty": 0.5,
-          "presence_penalty": 0.5,
-          "max_tokens": 4000
+            "type": "chat-open-ai",
+            "model": "gpt-4o",
+            "temperature": 0.4,
+            "top_p": 1,
+            "frequency_penalty": 0.5,
+            "presence_penalty": 0.5,
+            "max_tokens": 4000,
         }
 
-        task = self.dbClient.get(self.task_id)
+        task = self.db_client.get(self.task_id)
         progressPerQuestion = 100 / (len(domains) * len(questions))
         for domain in domains:
             try:
                 domainResult = {}
-                conversation_id = self._create_conversation(
-                    domain_name=domain['domain_name'], llm=llmConfig
-                )
+                conversation_id = self._create_conversation(domain_name=domain["domain_name"], llm=llmConfig)
 
                 for question in questions:
-                    if question.get('deleteMessages', False):
+                    if question.get("deleteMessages", False):
                         self.assistant.delete_messages(conversation_id)
-                    domainResult[question['field']] = self._ask_question(conversation_id, question['text'], question['prompt'], question.get('yesOrNo', False))
-                    task.value['progress'] += progressPerQuestion
-                    self.dbClient.update(task)
+                    domainResult[question["field"]] = self._ask_question(
+                        conversation_id,
+                        question["text"],
+                        question["prompt"],
+                        question.get("yesOrNo", False),
+                    )
+                    task.value["progress"] += progressPerQuestion
+                    self.db_client.update(task)
 
-                file_info = self._get_domain_file(domain['domain_name'])
+                file_info = self._get_domain_file(domain["domain_name"])
                 brand = "visa"
-                if domain['domain_name'].startswith("mastercard"):
+                if domain["domain_name"].startswith("mastercard"):
                     brand = "mastercard"
 
-                date = domain['date']
-                domainResult['brand'] = brand
-                domainResult['file_name'] = file_info['name']
-                domainResult['file_url'] = file_info['url']
-                domainResult['assistant_url'] = f"https://insights-webchat.adminml.com/webchat/{domain['domain_name']}"
-                domainResult['date'] = date
+                date = domain["date"]
+                domainResult["brand"] = brand
+                domainResult["file_name"] = file_info["name"]
+                domainResult["file_url"] = file_info["url"]
+                domainResult["assistant_url"] = f"https://insights-webchat.adminml.com/webchat/{domain['domain_name']}"
+                domainResult["date"] = date
 
                 data.append(domainResult)
             except assistants.AIAssistantError as assistant_error:
@@ -142,11 +149,11 @@ class Mandates:
                     assistant_error,
                     self.task_id,
                 )
-                task.value['status'] = 'failed'
-                self.dbClient.update(task)
+                task.value["status"] = "failed"
+                self.db_client.update(task)
                 raise assistant_error
 
-        task.value['status'] = 'finished'
-        task.value['result'] = data
-        self.dbClient.update(task)
+        task.value["status"] = "finished"
+        task.value["result"] = data
+        self.db_client.update(task)
         return data

@@ -1,0 +1,13 @@
+services:
+  mysql-mandates:
+    container_name: mandates-app
+    image: mysql:latest
+    platform: linux/arm64
+    restart: always
+    environment:
+      MYSQL_DATABASE: 'mandates'
+      MYSQL_ROOT_PASSWORD: 'toor'
+    ports:
+      - '3306:3306'
+    volumes:
+      - "./migrations/mysql/baeimandts/20240905163614860_tables.sql:/docker-entrypoint-initdb.d/init_schema.sql"
