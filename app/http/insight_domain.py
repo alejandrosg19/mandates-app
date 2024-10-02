@@ -1,4 +1,5 @@
 """This module contains the blueprint for the insight domain handlers"""
+
 import flask
 from app.application.insight_domain import InsightDomainService
 from app.storage import repository
@@ -7,10 +8,14 @@ from app.storage import repository
 class InsightDomainBlueprint:
     """Blueprint for insight domain handlers"""
 
-    def __init__(self, insight_domain_service: InsightDomainService, release_blueprint: flask.Blueprint):
+    def __init__(
+        self,
+        insight_domain_service: InsightDomainService,
+        release_blueprint: flask.Blueprint,
+    ):
         self.insight_domain_service = insight_domain_service
         self.release_blueprint = release_blueprint
-        
+
         # Create the Blueprint
         self.blueprint = flask.Blueprint("insight_domain", __name__)
 

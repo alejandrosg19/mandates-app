@@ -1,4 +1,5 @@
 """This module contains the abstract class that represents the repository."""
+
 from abc import ABC, abstractmethod
 import typing
 

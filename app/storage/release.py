@@ -1,4 +1,5 @@
 """This module defines the abstract class for the release repository"""
+
 import typing
 from abc import ABC, abstractmethod
 from app.domain.release import Release

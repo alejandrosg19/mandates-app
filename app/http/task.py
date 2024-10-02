@@ -14,7 +14,7 @@ from app.application.mandate import MandateService
 
 
 class TaskBlueprint:
-    """Blueprint for generation handlers"""
+    """Blueprint for analysis handlers"""
 
     def __init__(self, worker_config: config.Worker, mandate_service: MandateService):
         self.worker_config = worker_config
@@ -28,18 +28,18 @@ class TaskBlueprint:
         self.register_routes()
 
     # Worker
-    def generate_mandates(self, task_token, release_id):
+    def generate_mandates(self, task_token: str, release_id: int) -> None:
         """Generate the analisis of mandates"""
         print(self.worker_config.group)
         worker: WQWorker = new_workqueue_worker(self.worker_config.group)
         try:
-            generation_id = str(uuid.uuid4())
-            self.mandate_service.analyze(generation_id, release_id)
+            analysis_id = str(uuid.uuid4())
+            self.mandate_service.analyze(analysis_id, release_id)
             worker.send_success_task_result(task_token)
         except Exception as generic_error:
             worker.send_error_task_result(task_token, str(generic_error))
 
-    def register_routes(self):
+    def register_routes(self) -> None:
         """Registers all routes"""
 
         @self.blueprint.route("/accept-task", methods=["POST"])
@@ -49,7 +49,9 @@ class TaskBlueprint:
             try:
                 payload = flask.request.get_json()
                 task_token = payload["task_token"]
-                background_task = threading.Thread(target=self.generate_mandates, args=[task_token, release_id])
+                background_task = threading.Thread(
+                    target=self.generate_mandates, args=[task_token, release_id]
+                )
                 background_task.start()
                 return flask.Response(
                     WQWorker.build_accept_task_assignment(),

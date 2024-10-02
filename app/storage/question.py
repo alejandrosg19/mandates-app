@@ -1,4 +1,5 @@
 """This module defines the abstract class for the question repository"""
+
 import typing
 from abc import ABC, abstractmethod
 from app.domain.question import Question

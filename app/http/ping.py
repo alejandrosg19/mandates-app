@@ -1,4 +1,5 @@
 """Module with ping endpoint."""
+
 import newrelic.agent
 from flask import Blueprint
 

@@ -1,5 +1,3 @@
-PACKAGES_PATH = $(shell go list -f '{{ .Dir }}' ./...)
-
 .PHONY: all
 all: format code-quality check-dependencies test
 

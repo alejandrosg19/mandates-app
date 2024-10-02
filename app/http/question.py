@@ -1,4 +1,5 @@
 """This module contains the blueprint for the question handlers"""
+
 from flask import Blueprint, request
 from app.application.question import QuestionService
 from app.storage import repository
@@ -27,7 +28,9 @@ class QuestionBlueprint:
         def create():
             """Create endpoint, used to create a new question."""
             data = request.json
-            self.question_service.create_question(data["name"], data["question"], data["prompt"], data["yes_or_no"])
+            self.question_service.create_question(
+                data["name"], data["question"], data["prompt"], data["yes_or_no"]
+            )
             return "", 201
 
         @self.blueprint.route("/<id>", methods=["DELETE"])

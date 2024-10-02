@@ -1,16 +1,21 @@
+"""Tests for the question service."""
+
 import unittest
 from unittest.mock import Mock
 from app.application.question import QuestionService
 from app.domain.question import Question
-from datetime import datetime
 
 
 class TestQuestionService(unittest.TestCase):
+    """Tests for the question service."""
+
     def setUp(self):
         self.repository_mock = Mock()
         self.service_mock = QuestionService(self.repository_mock)
 
     def test_get_all_questions(self):
+        """Test the call to the repository to get all questions"""
+        # Arrange
         data = [
             {
                 "question_id": 1,
@@ -43,14 +48,23 @@ class TestQuestionService(unittest.TestCase):
                 "deleted_at": "2024-02-01T10:00:00",
             },
         ]
-        expected_questions = [Question.from_dict(data[0]), Question.from_dict(data[1]), Question.from_dict(data[2])]
+        expected_questions = [
+            Question.from_dict(data[0]),
+            Question.from_dict(data[1]),
+            Question.from_dict(data[2]),
+        ]
 
         self.repository_mock.find_all.return_value = expected_questions
+
+        # Act
         questions = self.service_mock.get_all_questions()
 
+        # Assert
         self.assertEqual(questions, expected_questions)
 
     def test_create_question(self):
+        """Test the call to the repository to add a question"""
+        # Arrange
         expected_question_to_add = Question(
             question_id=0,
             name="question_3",
@@ -62,14 +76,25 @@ class TestQuestionService(unittest.TestCase):
             deleted_at=None,
         )
 
-        self.service_mock.create_question("question_3", "question about mandates", "prompt 4", True)
+        # Act
+        self.service_mock.create_question(
+            "question_3", "question about mandates", "prompt 4", True
+        )
+
+        # Assert
         self.repository_mock.add.assert_called_once_with(expected_question_to_add)
 
     def test_delete_question(self):
+        """Test the call to the repository to delete a question"""
+        # Act
         self.service_mock.delete_question(1)
+
+        # Assert
         self.repository_mock.remove.assert_called_once_with(1)
 
     def test_update_question(self):
+        """Test the call to the repository to update a question"""
+        # Arrange
         expected_question_to_update = Question(
             question_id=4,
             name="question_3",
@@ -81,5 +106,12 @@ class TestQuestionService(unittest.TestCase):
             deleted_at=None,
         )
 
-        self.service_mock.update_question(4, "question_3", "question about mandates", "prompt 4", True)
-        self.repository_mock.update.assert_called_once_with(4, expected_question_to_update)
+        # Act
+        self.service_mock.update_question(
+            4, "question_3", "question about mandates", "prompt 4", True
+        )
+
+        # Assert
+        self.repository_mock.update.assert_called_once_with(
+            4, expected_question_to_update
+        )

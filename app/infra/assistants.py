@@ -27,7 +27,9 @@ class AIAssistant:
         }
         self.rest_client = restclient.new_restclient(
             config={
-                "RETRY_STRATEGY": restclient.SimpleRetryStrategy(delay=retry_delay, retry_count=retry_count),
+                "RETRY_STRATEGY": restclient.SimpleRetryStrategy(
+                    delay=retry_delay, retry_count=retry_count
+                ),
                 "RETRY_POLICY": restclient.ServerErrorPolicy(None),
                 "READ_TIMEOUT": read_timeout,
             }
@@ -49,7 +51,9 @@ class AIAssistant:
 
         chat_url = f"{self.base_url}/conversations/{conversation_id}/questions"
 
-        response = self.rest_client.post(chat_url, json=payload, headers=self._http_headers)
+        response = self.rest_client.post(
+            chat_url, json=payload, headers=self._http_headers
+        )
 
         json_response = response.json()
         if response.status_code == 404:
@@ -63,7 +67,9 @@ class AIAssistant:
 
         return json_response
 
-    def create_conversation(self, domain_name: str, use_history: bool, prompt: str, llm: dict) -> dict:
+    def create_conversation(
+        self, domain_name: str, use_history: bool, prompt: str, llm: dict
+    ) -> dict:
         """Creates a conversation chat with the AI Assistant"""
         payload = {
             "domain": domain_name,
@@ -74,7 +80,9 @@ class AIAssistant:
 
         chat_url = f"{self.base_url}/conversations"
 
-        response = self.rest_client.post(chat_url, json=payload, headers=self._http_headers)
+        response = self.rest_client.post(
+            chat_url, json=payload, headers=self._http_headers
+        )
 
         json_response = response.json()
         if response.status_code == 404:
@@ -93,7 +101,9 @@ class AIAssistant:
         chat_url = f"{self.base_url}/domains/ephemeral"
         payload = {"domain": domain_name}
 
-        response = self.rest_client.post(chat_url, json=payload, headers=self._http_headers)
+        response = self.rest_client.post(
+            chat_url, json=payload, headers=self._http_headers
+        )
 
         if response.status_code != 200:
             json_response = response.json()
