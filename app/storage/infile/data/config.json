@@ -1,0 +1,46 @@
+{
+    "domains": [
+        {
+            "date": "Julio 2024",
+            "domain_name": "mastercard-m-an9156-en-uspdf"
+        },
+        {
+            "date": "Julio 2024",
+            "domain_name": "mastercard-m-an10089-en-usp"
+        },
+        {
+            "date": "Julio 2024",
+            "domain_name": "mastercard-m-an10150-en-uspd"
+        },
+        {
+            "date": "Julio 2024",
+            "domain_name": "mastercard-m-an9993-en-uspdf"
+        },
+        {
+            "date": "Julio 2024",
+            "domain_name": "mastercard-m-an9281-en-uspdf"
+        }
+    ],
+    "questions": [
+        {
+            "field": "Para Emisores",
+            "prompt": "Responde únicamente con \"si\" o \"no\"",
+            "text": "¿Los emisores o issuers son parte de la audiencia de este mandate?",
+            "yesOrNo": true
+        },
+        {
+            "deleteMessages": false,
+            "field": "Para Latinoamérica",
+            "prompt": "You must respond with 'yes' or 'no' in spanish. Do not add any additional text, just the words yes or no in spanish.",
+            "text": "Si yo como emisor operó en Argentina y Chile únicamente con mastercard y en Brasil únicamente con master y visa, ¿aplica este documento para mis operaciones en al menos uno de estos países?",
+            "yesOrNo": true
+        },
+        {
+            "deleteMessages": true,
+            "field": "Detalles",
+            "prompt": "You must answer with 100 words or less.",
+            "text": "Resume en pocas palabras el contenido del mandate",
+            "yesOrNo": false
+        }
+    ]
+}
