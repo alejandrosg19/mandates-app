@@ -1,4 +1,5 @@
 """This module contains the MandatesRepository class for a local development database."""
+
 import json
 import os
 import typing
@@ -23,7 +24,7 @@ class MandatesRepository(repository.Mandates):
     def get(self, key: str) -> Item:
         file_path = self._get_file_path(key)
         if os.path.exists(file_path):
-            with open(file_path, "r") as file:
+            with open(file_path, "r", encoding="utf-8") as file:
                 data = json.load(file)
             return Item(key, data)
         raise KeyNotFoundError(f"key not found: {key}")
@@ -31,7 +32,7 @@ class MandatesRepository(repository.Mandates):
     @override
     def save(self, item: typing.Any) -> None:
         file_path = self._get_file_path(item.key)
-        with open(file_path, "w") as file:
+        with open(file_path, "w", encoding="utf-8") as file:
             json.dump(item.value, file)
 
     @override

@@ -1,4 +1,6 @@
 """This module contains the InsightDomain class"""
+
+from typing import Optional
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -6,12 +8,13 @@ from datetime import datetime
 @dataclass
 class InsightDomain:
     """This class represents a InsightDomain object"""
+
     insight_domain_id: int
     release_id: int
     name: str
-    created_at: datetime
-    updated_at: datetime
-    deleted_at: datetime
+    created_at: Optional[datetime]
+    updated_at: Optional[datetime]
+    deleted_at: Optional[datetime]
 
     @staticmethod
     def from_dict(obj: dict) -> "InsightDomain":
@@ -19,7 +22,17 @@ class InsightDomain:
         _insight_domain_id = int(obj.get("insight_domain_id"))
         _release_id = int(obj.get("release_id"))
         _name = str(obj.get("name"))
-        _created_at = datetime.fromisoformat(obj.get("created_at"))
-        _updated_at = datetime.fromisoformat(obj.get("updated_at"))
-        _deleted_at = datetime.fromisoformat(obj.get("deleted_at"))
-        return InsightDomain(_insight_domain_id, _release_id, _name, _created_at, _updated_at, _deleted_at)
+        _created_at: Optional[datetime] = (
+            datetime.fromisoformat(obj["created_at"]) if isinstance(obj.get("created_at"), str) else None)
+        _updated_at: Optional[datetime] = (
+            datetime.fromisoformat(obj["updated_at"]) if isinstance(obj.get("updated_at"), str) else None)
+        _deleted_at: Optional[datetime] = (
+            datetime.fromisoformat(obj["deleted_at"]) if isinstance(obj.get("deleted_at"), str) else None)
+        return InsightDomain(
+            _insight_domain_id,
+            _release_id,
+            _name,
+            _created_at,
+            _updated_at,
+            _deleted_at,
+        )

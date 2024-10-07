@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS questions (
     deleted_at datetime
 );
 
-CREATE TABLE IF NOT EXISTS generations (
+CREATE TABLE IF NOT EXISTS analysis (
     id varchar(50) primary key,
     releases_id bigint not null,
     status enum("started", "finished", "failed") not null default "started",

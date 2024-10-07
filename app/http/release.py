@@ -51,14 +51,16 @@ class ReleaseBlueprint:
             """Analyze endpoint, used to initiate an analisis for all docs
             containing the entire release"""
             try:
-                producer: WQStandardProducer = new_workqueue_standard_producer(self.worker_config.queue)
-                generation_task = {
+                producer: WQStandardProducer = new_workqueue_standard_producer(
+                    self.worker_config.queue
+                )
+                analysis_task = {
                     "release_id": release_id,
                 }
-                response: StandardProduceResponse = producer.produce(generation_task)
-                generation_task["queue_task_id"] = response.task_id
+                response: StandardProduceResponse = producer.produce(analysis_task)
+                analysis_task["queue_task_id"] = response.task_id
 
-                return flask.jsonify(generation_task), 204
+                return flask.jsonify(analysis_task), 204
             except Exception as generic_error:
                 flask.current_app.logger.error(
                     "could not analize mandate.",
@@ -69,7 +71,8 @@ class ReleaseBlueprint:
                     flask.jsonify(
                         {
                             "code": "internal_server_error",
-                            "message": "no es posible analizar el release de mandates en este momento",
+                            "message": """is not possible to analyze
+                            the release mandates at this moment""",
                         }
                     ),
                     500,

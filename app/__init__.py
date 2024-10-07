@@ -10,17 +10,17 @@ from app.http.ping import ping
 from app.http import question
 from app.http import insight_domain
 from app.http import release
-from app.http import generation
+from app.http import analysis
 from app.http import task
 from app.application.mandate import MandateService
 from app.application.question import QuestionService
 from app.application.insight_domain import InsightDomainService
 from app.application.release import ReleaseService
-from app.application.generation import GenerationService
+from app.application.analysis import AnalysisService
 from app.storage.mysql.question import QuestionRepository
 from app.storage.mysql.insight_domain import InsightDomainRepository
 from app.storage.mysql.release import ReleaseRepository
-from app.storage.mysql.generation import GenerationRepository
+from app.storage.mysql.analysis import AnalysisRepository
 from app.config import config
 from app.infra import assistants
 
@@ -52,6 +52,7 @@ def _create_mysql_connection(
     return connection
 
 
+# pylint: disable=R0914
 def create_app():
     """Create Flask app."""
     app = Flask(__name__)
@@ -77,10 +78,10 @@ def create_app():
     # configure blueprints
     question_repository = QuestionRepository(mysql_connection)
     question_service = QuestionService(question_repository)
-    question_blueprint = question.QuestionBlueprint(question_service=question_service)
+    question_bp = question.QuestionBlueprint(question_service=question_service)
 
-    generation_repository = GenerationRepository(mysql_connection)
-    generation_service = GenerationService(generation_repository)
+    analysis_repository = AnalysisRepository(mysql_connection)
+    analysis_service = AnalysisService(analysis_repository)
 
     insight_domain_repository = InsightDomainRepository(mysql_connection)
     insight_domain_service = InsightDomainService(insight_domain_repository)
@@ -90,25 +91,31 @@ def create_app():
 
     mandate_service = MandateService(
         ai_assistant,
-        generation_service,
+        analysis_service,
         release_repository,
         insight_domain_repository,
         question_repository,
     )
 
-    release_blueprint = release.ReleaseBlueprint(release_service, mandate_service, configuration.worker)
+    release_bp = release.ReleaseBlueprint(
+        release_service, mandate_service, configuration.worker
+    )
 
-    insight_domain_blueprint = insight_domain.InsightDomainBlueprint(insight_domain_service, release_blueprint.blueprint)
-    generation_blueprint = generation.GenerationBlueprint(generation_service, release_blueprint.blueprint)
+    insight_dom_bp = insight_domain.InsightDomainBlueprint(
+        insight_domain_service, release_bp.blueprint
+    )
+    analysis_bp = analysis.AnalysisBlueprint(
+        analysis_service, release_bp.blueprint
+    )
 
-    task_blueprint = task.TaskBlueprint(configuration.worker, mandate_service)
+    task_bp = task.TaskBlueprint(configuration.worker, mandate_service)
 
     # Active endpoints:
     app.register_blueprint(ping, url_prefix="/")
-    app.register_blueprint(release_blueprint.blueprint, url_prefix="/mandates/releases")
-    app.register_blueprint(insight_domain_blueprint.blueprint)
-    app.register_blueprint(generation_blueprint.blueprint)
-    app.register_blueprint(question_blueprint.blueprint, url_prefix="/mandates/questions")
-    app.register_blueprint(task_blueprint.blueprint)
+    app.register_blueprint(release_bp.blueprint, url_prefix="/mandates/releases")
+    app.register_blueprint(insight_dom_bp.blueprint)
+    app.register_blueprint(analysis_bp.blueprint)
+    app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")
+    app.register_blueprint(task_bp.blueprint)
 
     return app

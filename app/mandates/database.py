@@ -1,37 +1,41 @@
 """Database helper functions"""
 
-from melitk.kvsclient import KVSDataBase, Item
 from os import environ
+import typing
+from melitk.kvsclient import KVSDataBase, Item
 from melitk.kvsclient.exceptions import KeyNotFoundError
 from app.storage.infile import mandates
 
 
-def get_database_client():
+def get_database_client() -> None:
+    """Get the database client based on the environment variable APPLICATION"""
     application = environ.get("APPLICATION", "local")
     if application == "local":
         return mandates.MandatesRepository()
     return KVSDataBase(config={"KVS_CONTAINER_NAME": "mandates-db"})
 
 
-def add_to_lastest_generations(dbClient, task_id):
+def add_to_lastest_analysis(db_client: typing.Any, task_id: str) -> None:
+    """Add the task_id to the latest analysis list"""
     key = "latest_tasks"
     try:
-        latest_tasks = dbClient.get(key)
+        latest_tasks = db_client.get(key)
     except KeyNotFoundError:
         latest_tasks = Item(key, [])
-        dbClient.save(latest_tasks)
+        db_client.save(latest_tasks)
 
     latest_tasks.value.append(task_id)
 
     if len(latest_tasks.value) > 0:
         latest_tasks.value = latest_tasks.value[-10:]
 
-    dbClient.update(latest_tasks)
+    db_client.update(latest_tasks)
 
 
-def get_latest_generations(dbClient):
-    latest_tasks = dbClient.get("latest_tasks")
-    result = dbClient.bulk_get(latest_tasks.value)
+def get_latest_analysis(db_client: typing.Any) -> list:
+    """Get the latest analysis"""
+    latest_tasks = db_client.get("latest_tasks")
+    result = db_client.bulk_get(latest_tasks.value)
 
     values = [x.value for x in result.ok]
 

@@ -1,4 +1,6 @@
 """This module contains the Release class"""
+
+from typing import Optional
 from datetime import datetime
 from dataclasses import dataclass
 
@@ -6,11 +8,12 @@ from dataclasses import dataclass
 @dataclass
 class Release:
     """This class represents a Release object"""
+
     release_id: int
     name: str
-    created_at: datetime
-    updated_at: datetime
-    deleted_at: datetime
+    created_at: Optional[datetime]
+    updated_at: Optional[datetime]
+    deleted_at: Optional[datetime]
 
     @staticmethod
     def from_dict(obj: dict) -> "Release":

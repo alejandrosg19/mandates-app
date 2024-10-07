@@ -1,13 +1,15 @@
-"""This module is responsible for loading the configuration file and returning the configuration object."""
+"""This module is responsible for loading the
+configuration file and returning the configuration object."""
+
 import json
 from dataclasses import dataclass
 from melitk import config
 
 
-
 @dataclass
 class Worker:
     """This class represents a Worker object"""
+
     queue: str
     group: str
 
@@ -18,9 +20,11 @@ class Worker:
         _group = str(obj.get("group"))
         return Worker(_queue, _group)
 
+
 @dataclass
 class MySQL:
     """This class represents a MySQL object"""
+
     cluster: str
     schema: str
 
@@ -31,9 +35,11 @@ class MySQL:
         _schema = obj.get("schema")
         return MySQL(_cluster, _schema)
 
+
 @dataclass
 class Storage:
     """This class represents a Storage object"""
+
     mysql: MySQL
 
     @staticmethod
@@ -46,6 +52,7 @@ class Storage:
 @dataclass
 class InsightService:
     """This class represents a InsightService object"""
+
     url: str
     api_client: str
     user_name: str
@@ -62,12 +69,15 @@ class InsightService:
         _read_timeout = int(obj.get("read_timeout"))
         _retry_delay = int(obj.get("retry_delay"))
         _retry_count = int(obj.get("retry_count"))
-        return InsightService(_url, _api_client, _user_name, _read_timeout, _retry_delay, _retry_count)
+        return InsightService(
+            _url, _api_client, _user_name, _read_timeout, _retry_delay, _retry_count
+        )
 
 
 @dataclass
 class Configuration:
     """This class represents a Configuration object"""
+
     worker: Worker
     storage: Storage
     insight_service: InsightService

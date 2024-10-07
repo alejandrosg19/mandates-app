@@ -1,4 +1,5 @@
 """AbstractQuestionRepository implementation for MySQL repository"""
+
 import datetime as dt
 import typing
 from typing_extensions import override
@@ -42,7 +43,9 @@ class ReleaseRepository(AbstractReleaseRepository):
             ]
             return releases
         except connector.Error as mysql_error:
-            raise repository.RepositoryError("could not fetch releases") from mysql_error
+            raise repository.RepositoryError(
+                "could not fetch releases"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
@@ -63,7 +66,9 @@ class ReleaseRepository(AbstractReleaseRepository):
 
             row = cursor.fetchone()
             if row is None:
-                raise repository.NotFoundError(f"could not find the release with id={release_id}")
+                raise repository.NotFoundError(
+                    f"could not find the release with id={release_id}"
+                )
 
             release = Release(
                 release_id=row[0],
@@ -75,7 +80,9 @@ class ReleaseRepository(AbstractReleaseRepository):
 
             return release
         except connector.Error as mysql_error:
-            raise repository.RepositoryError("could not fetch releases") from mysql_error
+            raise repository.RepositoryError(
+                "could not fetch releases"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
@@ -98,7 +105,9 @@ class ReleaseRepository(AbstractReleaseRepository):
             self.connection.commit()
         except connector.Error as mysql_error:
             self.connection.rollback()
-            raise repository.RepositoryError("could not create new release") from mysql_error
+            raise repository.RepositoryError(
+                "could not create new release"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
@@ -112,17 +121,21 @@ class ReleaseRepository(AbstractReleaseRepository):
 
             cursor = self.connection.cursor()
             query = """UPDATE releases
-                          SET deleted_at = %s
-                        WHERE id = %s AND deleted_at IS NULL"""
+                          SET deleted_at=%s
+                        WHERE id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(query, (now, release_id))
             if cursor.rowcount == 0:
-                raise repository.NotFoundError(f"no releases with id={release_id} was found")
+                raise repository.NotFoundError(
+                    f"no releases with id={release_id} was found"
+                )
 
             self.connection.commit()
         except connector.Error as mysql_error:
             self.connection.rollback()
-            raise repository.RepositoryError("could not remove release") from mysql_error
+            raise repository.RepositoryError(
+                "could not remove release"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
@@ -137,7 +150,7 @@ class ReleaseRepository(AbstractReleaseRepository):
             cursor = self.connection.cursor()
             query = """UPDATE releases
                           SET name=%s, updated_at=%s
-                        WHERE id = %d
+                        WHERE id=%d
                           AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(
@@ -149,12 +162,16 @@ class ReleaseRepository(AbstractReleaseRepository):
                 ),
             )
             if cursor.rowcount == 0:
-                raise repository.NotFoundError(f"no release with id={release_id} was found")
+                raise repository.NotFoundError(
+                    f"no release with id={release_id} was found"
+                )
 
             self.connection.commit()
         except connector.Error as mysql_error:
             self.connection.rollback()
-            raise repository.RepositoryError("could not update release") from mysql_error
+            raise repository.RepositoryError(
+                "could not update release"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()

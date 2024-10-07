@@ -32,6 +32,9 @@ melitk-melipass = "^0.4.5"
 sqlalchemy = "^2.0.34"
 melitk-logging = "^1.3.4"
 typing-extensions = "^4.12.2"
+black = ">=24.8.0,<25.0.0"
+mysql = "^0.0.3"
+
 
 
 [tool.poetry.dev-dependencies]
@@ -42,7 +45,7 @@ pytest-flask = "^1.2.0"
 bandit = "^1.7.1"
 mypy = "^0.931"
 pylint = "^2.12.2"
-black = "^22.1.0"
+black = ">=24.8.0,<25.0.0"
 
 
 [[tool.poetry.source]]

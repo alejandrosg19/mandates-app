@@ -8,13 +8,14 @@ from app.domain.insight_domain import InsightDomain
 from app.storage.release import AbstractReleaseRepository
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
-from app.application.generation import GenerationService
+from app.application.analysis import AnalysisService
 
 logger = logging.getLogger(__name__)
 
 
 class MandateAnalisisError(assistants.AIAssistantError):
     """Represents an error when an analisis of a mandate was not posible becasue of an error"""
+
 
 class MandateService:
     """Class to interact with fury AI Assistant for mandates analizing"""
@@ -45,18 +46,20 @@ class MandateService:
     def __init__(
         self,
         assistant: assistants.AIAssistant,
-        generation_service: GenerationService,
+        analysis_service: AnalysisService,
         releases_repository: AbstractReleaseRepository,
         domain_repository: AbstractInsightDomainRepository,
         question_repository: AbstractQuestionRepository,
     ) -> None:
         self.assistant = assistant
         self.releases_repository = releases_repository
-        self.generation_service = generation_service
+        self.analysis_service = analysis_service
         self.domain_repository = domain_repository
         self.question_repository = question_repository
 
-    def _chat_with_prompt(self, conversation_id: str, question: str, additional_prompt: str) -> str:
+    def chat_with_prompt(
+        self, conversation_id: str, question: str, additional_prompt: str
+    ) -> str:
         """Initiates a chat with the AI Assistant"""
         complete_prompt = MandateService._PROMPT % (additional_prompt)
         response = self.assistant.chat(
@@ -67,18 +70,19 @@ class MandateService:
 
         return response["answer"]
 
-    def _create_conversation(self, domain_name: str, llm: dict) -> str:
+    def create_conversation(self, domain_name: str, llm: dict) -> str:
         """Creates a conversation chat with the AI Assistant"""
         yes_no_prompt = ""
         complete_prompt = MandateService._PROMPT % (yes_no_prompt)
-        response = self.assistant.create_conversation(domain_name=domain_name, use_history=True, prompt=complete_prompt, llm=llm)
+        response = self.assistant.create_conversation(
+            domain_name=domain_name, use_history=True, prompt=complete_prompt, llm=llm
+        )
 
         return response["id"]
 
-    def _get_domain_file(self, domain_name: str) -> dict:
+    def get_domain_file(self, domain_name: str) -> dict:
         """Obtains an AI Assistant domain information"""
         domain_info = self.assistant.get_domain_info(domain_name)
-        print(domain_info)
         source = domain_info["sources"][0]
         extra_data = source["extra_data"][0]
         file_name = extra_data["name"]
@@ -88,14 +92,15 @@ class MandateService:
             "url": file_url,
         }
 
-    def _ask_question(
+    def ask_question(
         self,
         conversation_id: str,
         question: str,
         additional_prompt: str,
         yes_no_prompt: bool,
     ) -> str:
-        answer = self._chat_with_prompt(
+        """Asks a question to the AI Assistant"""
+        answer = self.chat_with_prompt(
             conversation_id,
             question,
             additional_prompt,
@@ -103,12 +108,21 @@ class MandateService:
 
         if yes_no_prompt:
             lower_answer = answer.lower()
-            answer_yes = lower_answer.startswith("sí") or lower_answer.startswith("si") or lower_answer.startswith("yes")
+            answer_yes = (
+                lower_answer.startswith(
+                    "sí") or lower_answer.startswith(
+                        "si") or lower_answer.startswith("yes")
+            )
             return "Sí" if answer_yes else "No"
 
         return answer
 
-    def _analize(self, release: str, domains: typing.List[InsightDomain], questions: typing.List[Question]):
+    def _analize(
+        self,
+        release: str,
+        domains: typing.List[InsightDomain],
+        questions: typing.List[Question],
+    ) -> typing.List[typing.Dict[str, str]]:
         """Asks questions in the domain"""
         data = []
         llm_config = {
@@ -124,12 +138,14 @@ class MandateService:
         for domain in domains:
             try:
                 domain_result: typing.Dict[str, str] = {}
-                conversation_id = self._create_conversation(domain_name=domain.name, llm=llm_config)
+                conversation_id = self.create_conversation(
+                    domain_name=domain.name, llm=llm_config
+                )
 
                 for question in questions:
                     # if question.get("deleteMessages", False):
                     #    self.assistant.delete_messages(conversation_id)
-                    domain_result[question.name] = self._ask_question(
+                    domain_result[question.name] = self.ask_question(
                         conversation_id,
                         question.question,
                         question.prompt,
@@ -138,7 +154,7 @@ class MandateService:
                     # task.value["progress"] += progressPerQuestion
                     # self.dbClient.update(task)
 
-                file_info = self._get_domain_file(domain.name)
+                file_info = self.get_domain_file(domain.name)
                 brand = "visa"
                 if domain.name.startswith("mastercard"):
                     brand = "mastercard"
@@ -146,23 +162,32 @@ class MandateService:
                 domain_result["brand"] = brand
                 domain_result["file_name"] = file_info["name"]
                 domain_result["file_url"] = file_info["url"]
-                domain_result["assistant_url"] = f"https://generative-ai.adminml.com/web-chat?domain={domain.name}"
+                domain_result["assistant_url"] = (
+                    f"https://generative-ai.adminml.com/web-chat?domain={domain.name}"
+                )
                 domain_result["date"] = release
 
                 data.append(domain_result)
             except assistants.AIAssistantError as assistant_error:
-                raise MandateAnalisisError(f"An error ocurred while consulting domain {domain}") from assistant_error
+                raise MandateAnalisisError(
+                    f"An error ocurred while consulting domain {domain}"
+                ) from assistant_error
         return data
 
-    def analyze(self, analyze_id: str, release_id: int):
+    def analyze(self, analyze_id: str, release_id: int) -> None:
         """Analizes all mandates related to the given release"""
         release = self.releases_repository.find_by_id(release_id)
         domains = self.domain_repository.find_all_by_release_id(release_id)
         questions = self.question_repository.find_all()
-        self.generation_service.create_generation(analyze_id, release_id, None)
+        empty_list: typing.List[typing.Dict[str, str]] = []
+        self.analysis_service.create_analysis(analyze_id, release_id, empty_list)
         try:
             result = self._analize(release.name, domains, questions)
-            self.generation_service.update_generation(analyze_id, release_id, "finished", result)
+            self.analysis_service.update_analysis(
+                analyze_id, release_id, "finished", result
+            )
         except Exception as thrown_exception:
-            self.generation_service.update_generation(analyze_id, release_id, "failed", None)
+            self.analysis_service.update_analysis(
+                analyze_id, release_id, "failed", empty_list
+            )
             raise thrown_exception

@@ -1,11 +1,13 @@
 """AbstractQuestionRepository implementation for MySQL repository"""
+
+import typing
+import datetime as dt
+from mysql import connector
+from typing_extensions import override  # type: ignore[attr-defined]
 from app.storage.question import AbstractQuestionRepository
 from app.domain.question import Question
-from typing_extensions import override
 from app.storage import repository
-from mysql import connector
-import datetime as dt
-import typing
+
 
 class QuestionRepository(AbstractQuestionRepository):
     """Implements MySQLConnectionAbstract to manipulate questions in a MySQL database"""
@@ -45,7 +47,9 @@ class QuestionRepository(AbstractQuestionRepository):
             ]
             return questions
         except connector.Error as mysql_error:
-            raise repository.RepositoryError("could not fetch questions") from mysql_error
+            raise repository.RepositoryError(
+                "could not fetch questions"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
@@ -74,7 +78,9 @@ class QuestionRepository(AbstractQuestionRepository):
             self.connection.commit()
         except connector.Error as mysql_error:
             self.connection.rollback()
-            raise repository.RepositoryError("could not create new question") from mysql_error
+            raise repository.RepositoryError(
+                "could not create new question"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
@@ -88,17 +94,21 @@ class QuestionRepository(AbstractQuestionRepository):
 
             cursor = self.connection.cursor()
             query = """UPDATE questions
-                        SET deleted_at = %s
-                        WHERE id = %s AND deleted_at IS NULL"""
+                        SET deleted_at=%s
+                        WHERE id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(query, (now, question_id))
             if cursor.rowcount == 0:
-                raise repository.NotFoundError(f"no question with id={question_id} was found")
+                raise repository.NotFoundError(
+                    f"no question with id={question_id} was found"
+                )
 
             self.connection.commit()
         except connector.Error as mysql_error:
             self.connection.rollback()
-            raise repository.RepositoryError("could not remove question") from mysql_error
+            raise repository.RepositoryError(
+                "could not remove question"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
@@ -128,12 +138,16 @@ class QuestionRepository(AbstractQuestionRepository):
                 ),
             )
             if cursor.rowcount == 0:
-                raise repository.NotFoundError(f"no question with id={question_id} was found")
+                raise repository.NotFoundError(
+                    f"no question with id={question_id} was found"
+                )
 
             self.connection.commit()
         except connector.Error as mysql_error:
             self.connection.rollback()
-            raise repository.RepositoryError("could not update question") from mysql_error
+            raise repository.RepositoryError(
+                "could not update question"
+            ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()

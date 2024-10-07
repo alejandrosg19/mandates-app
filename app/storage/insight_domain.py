@@ -1,4 +1,5 @@
 """This module defines the abstract class for the insight domain repository"""
+
 import typing
 from abc import ABC, abstractmethod
 from app.domain.insight_domain import InsightDomain
@@ -24,5 +25,7 @@ class AbstractInsightDomainRepository(ABC):
         """Removes a insight domain into the repository"""
 
     @abstractmethod
-    def update(self, insight_domain_id: int, release_id: int, insight_domain: InsightDomain) -> None:
+    def update(
+        self, insight_domain_id: int, release_id: int, insight_domain: InsightDomain
+    ) -> None:
         """Updates a insight domain into the repository"""
