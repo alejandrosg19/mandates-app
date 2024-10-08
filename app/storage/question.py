@@ -2,6 +2,7 @@
 
 import typing
 from abc import ABC, abstractmethod
+
 from app.domain.question import Question
 
 

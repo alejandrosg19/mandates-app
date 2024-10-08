@@ -2,17 +2,18 @@
 # pylint: disable=W0621
 """Test cases for the database module."""
 
-import unittest.mock
 import os
+import unittest.mock
+
 import pytest
 from melitk.kvsclient import Item
 from melitk.kvsclient.exceptions import KeyNotFoundError
-from app.storage.infile import mandates
 from app.mandates.database import (
-    get_database_client,
     add_to_lastest_analysis,
+    get_database_client,
     get_latest_analysis,
 )
+from app.storage.infile import mandates
 
 
 @pytest.fixture

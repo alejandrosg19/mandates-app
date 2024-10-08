@@ -2,6 +2,7 @@
 
 import unittest
 from unittest.mock import Mock
+
 from app.application.release import ReleaseService
 from app.domain.release import Release
 
@@ -18,22 +19,25 @@ class TestReleaseService(unittest.TestCase):
         # Arrange
         data = [
             {
-                "release_id": 1,
+                "releases_id": 1,
                 "name": "release_1",
+                "brand": "mastercard",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
                 "deleted_at": "2024-02-01T10:00:00",
             },
             {
-                "release_id": 2,
+                "releases_id": 2,
                 "name": "release_1",
+                "brand": "mastercard",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
                 "deleted_at": "2024-02-01T10:00:00",
             },
             {
-                "release_id": 3,
+                "releases_id": 3,
                 "name": "release_1",
+                "brand": "visa",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
                 "deleted_at": "2024-02-01T10:00:00",
@@ -57,15 +61,16 @@ class TestReleaseService(unittest.TestCase):
         """Test the call to the repository to add a release"""
         # Arrange
         expected_release_to_add = Release(
-            release_id=0,
+            releases_id=0,
             name="release_3",
+            brand="visa",
             created_at=None,
             updated_at=None,
             deleted_at=None,
         )
 
         # Act
-        self.service_mock.create_release("release_3")
+        self.service_mock.create_release("release_3", "visa")
 
         # Assert
         self.repository_mock.add.assert_called_once_with(expected_release_to_add)
@@ -82,15 +87,16 @@ class TestReleaseService(unittest.TestCase):
         """Test the call to the repository to update a release"""
         # Arrange
         expected_release_to_update = Release(
-            release_id=4,
+            releases_id=4,
             name="release_3",
+            brand="visa",
             created_at=None,
             updated_at=None,
             deleted_at=None,
         )
 
         # Act
-        self.service_mock.update_release(4, "release_3")
+        self.service_mock.update_release(4, "release_3", "visa")
 
         # Assert
         self.repository_mock.update.assert_called_once_with(

@@ -3,7 +3,6 @@
 import newrelic.agent
 from flask import Blueprint
 
-
 ping = Blueprint("ping", __name__)
 
 

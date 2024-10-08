@@ -1,14 +1,17 @@
+# type: ignore[attr-defined]
 """Class for mandates analize"""
 
 import typing
+
 from melitk import logging
-from app.infra import assistants
-from app.domain.question import Question
+
+from app.application.analysis import AnalysisService
 from app.domain.insight_domain import InsightDomain
-from app.storage.release import AbstractReleaseRepository
+from app.domain.question import Question
+from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
-from app.application.analysis import AnalysisService
+from app.storage.release import AbstractReleaseRepository
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +114,8 @@ class MandateService:
             answer_yes = (
                 lower_answer.startswith(
                     "sí") or lower_answer.startswith(
-                        "si") or lower_answer.startswith("yes")
+                        "si") or lower_answer.startswith(
+                            "yes")
             )
             return "Sí" if answer_yes else "No"
 
@@ -122,7 +126,7 @@ class MandateService:
         release: str,
         domains: typing.List[InsightDomain],
         questions: typing.List[Question],
-    ) -> typing.List[typing.Dict[str, str]]:
+    ):
         """Asks questions in the domain"""
         data = []
         llm_config = {
@@ -174,20 +178,20 @@ class MandateService:
                 ) from assistant_error
         return data
 
-    def analyze(self, analyze_id: str, release_id: int) -> None:
+    def analyze(self, analyze_id: str, releases_id: int) -> None:
         """Analizes all mandates related to the given release"""
-        release = self.releases_repository.find_by_id(release_id)
-        domains = self.domain_repository.find_all_by_release_id(release_id)
+        release = self.releases_repository.find_by_id(releases_id)
+        domains = self.domain_repository.find_all_by_releases_id(releases_id)
         questions = self.question_repository.find_all()
         empty_list: typing.List[typing.Dict[str, str]] = []
-        self.analysis_service.create_analysis(analyze_id, release_id, empty_list)
+        self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
         try:
             result = self._analize(release.name, domains, questions)
             self.analysis_service.update_analysis(
-                analyze_id, release_id, "finished", result
+                analyze_id, releases_id, "finished", result
             )
         except Exception as thrown_exception:
             self.analysis_service.update_analysis(
-                analyze_id, release_id, "failed", empty_list
+                analyze_id, releases_id, "failed", empty_list
             )
             raise thrown_exception

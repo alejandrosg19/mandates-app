@@ -1,19 +1,20 @@
+# type: ignore[attr-defined]
 """Test cases for the ReleaseRepository class in the app.storage.mysql.release module."""
 
 import unittest
 from datetime import datetime
 from unittest.mock import Mock
 from mysql import connector
+
 from app.domain.release import Release
-from app.storage.mysql.release import ReleaseRepository
 from app.storage import repository
+from app.storage.mysql.release import ReleaseRepository
 
 
 # pylint: disable=R0801
 class TestReleaseRepository(unittest.TestCase):
     """Test cases for the ReleaseRepository class
     in the app.storage.mysql.release module."""
-
 
     def setUp(self):
         self.connection_mock = Mock()
@@ -25,11 +26,11 @@ class TestReleaseRepository(unittest.TestCase):
         """Test the call to the repository to get all releases"""
         # Arrange
         release_expected = [
-            Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+            Release(1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.fetchall.return_value = [
-            (1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+            (1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
 
         # Act
@@ -67,12 +68,13 @@ class TestReleaseRepository(unittest.TestCase):
         """Test the call to the repository to get a release by id"""
         # Arrange
         release_expected = Release(
-            1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.fetchone.return_value = (
             1,
             "name",
+            "visa",
             datetime(2024, 1, 1),
             datetime(2024, 1, 9),
             None,
@@ -125,7 +127,9 @@ class TestReleaseRepository(unittest.TestCase):
     def test_add_success(self):
         """Test the call to the repository to add a release"""
         # Arrange
-        release = Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+        release = Release(
+            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+        )
         self.connection_mock.is_connected.return_value = True
 
         # Act
@@ -139,7 +143,9 @@ class TestReleaseRepository(unittest.TestCase):
         """Test the call to the repository to add a release
         and a connection error occurs"""
         # Arrange
-        release = Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+        release = Release(
+            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+        )
         self.connection_mock.is_connected.return_value = False
 
         # Act and Assert
@@ -153,7 +159,7 @@ class TestReleaseRepository(unittest.TestCase):
         and a repository error occurs"""
         # Arrange
         release_expected = Release(
-            1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.execute.side_effect = connector.Error("Simulated MySQL error")
@@ -222,7 +228,10 @@ class TestReleaseRepository(unittest.TestCase):
 
         # Act
         self.repository_mock.update(
-            1, Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+            1,
+            Release(
+                1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            ),
         )
 
         # Assert
@@ -238,7 +247,10 @@ class TestReleaseRepository(unittest.TestCase):
         # Act and Assert
         with self.assertRaises(repository.RepositoryError) as context:
             self.repository_mock.update(
-                1, Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+                1,
+                Release(
+                    1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                ),
             )
 
         self.assertEqual(str(context.exception), "Database connection error")
@@ -253,7 +265,10 @@ class TestReleaseRepository(unittest.TestCase):
         # Act and Assert
         with self.assertRaises(repository.NotFoundError) as context:
             self.repository_mock.update(
-                1, Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+                1,
+                Release(
+                    1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                ),
             )
 
         self.assertEqual(str(context.exception), "no release with id=1 was found")
@@ -268,7 +283,10 @@ class TestReleaseRepository(unittest.TestCase):
         # Act and Assert
         with self.assertRaises(repository.RepositoryError) as context:
             self.repository_mock.update(
-                1, Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+                1,
+                Release(
+                    1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                ),
             )
 
         self.assertEqual(str(context.exception), "could not update release")

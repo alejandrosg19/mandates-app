@@ -1,28 +1,27 @@
+# type: ignore[attr-defined]
 """Flask app creation."""
 
-import os
 import logging
+import os
+
 from flask import Flask
-from mysql import connector
 from melitk import logging as meli_logging
 from melitk import melipass
-from app.http.ping import ping
-from app.http import question
-from app.http import insight_domain
-from app.http import release
-from app.http import analysis
-from app.http import task
+from mysql import connector
+
+from app.application.analysis import AnalysisService
+from app.application.insight_domain import InsightDomainService
 from app.application.mandate import MandateService
 from app.application.question import QuestionService
-from app.application.insight_domain import InsightDomainService
 from app.application.release import ReleaseService
-from app.application.analysis import AnalysisService
-from app.storage.mysql.question import QuestionRepository
-from app.storage.mysql.insight_domain import InsightDomainRepository
-from app.storage.mysql.release import ReleaseRepository
-from app.storage.mysql.analysis import AnalysisRepository
 from app.config import config
+from app.http import analysis, insight_domain, question, release, task
+from app.http.ping import ping
 from app.infra import assistants
+from app.storage.mysql.analysis import AnalysisRepository
+from app.storage.mysql.insight_domain import InsightDomainRepository
+from app.storage.mysql.question import QuestionRepository
+from app.storage.mysql.release import ReleaseRepository
 
 logger = meli_logging.getLogger(__name__)
 
@@ -80,14 +79,14 @@ def create_app():
     question_service = QuestionService(question_repository)
     question_bp = question.QuestionBlueprint(question_service=question_service)
 
+    release_repository = ReleaseRepository(mysql_connection)
+    release_service = ReleaseService(release_repository)
+
     analysis_repository = AnalysisRepository(mysql_connection)
-    analysis_service = AnalysisService(analysis_repository)
+    analysis_service = AnalysisService(analysis_repository, release_repository)
 
     insight_domain_repository = InsightDomainRepository(mysql_connection)
     insight_domain_service = InsightDomainService(insight_domain_repository)
-
-    release_repository = ReleaseRepository(mysql_connection)
-    release_service = ReleaseService(release_repository)
 
     mandate_service = MandateService(
         ai_assistant,
@@ -104,9 +103,7 @@ def create_app():
     insight_dom_bp = insight_domain.InsightDomainBlueprint(
         insight_domain_service, release_bp.blueprint
     )
-    analysis_bp = analysis.AnalysisBlueprint(
-        analysis_service, release_bp.blueprint
-    )
+    analysis_bp = analysis.AnalysisBlueprint(analysis_service, release_bp.blueprint)
 
     task_bp = task.TaskBlueprint(configuration.worker, mandate_service)
 

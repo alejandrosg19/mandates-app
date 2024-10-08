@@ -3,8 +3,9 @@
 from unittest import mock
 from unittest.mock import MagicMock
 import pytest
+
 from app import create_app
-from app.config.config import Configuration, Storage, MySQL
+from app.config.config import Configuration, MySQL, Storage
 
 
 @pytest.fixture

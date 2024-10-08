@@ -10,4 +10,4 @@ services:
     ports:
       - '3306:3306'
     volumes:
-      - "./migrations/mysql/baeimandts/20240905163614860_tables.sql:/docker-entrypoint-initdb.d/init_schema.sql"
+      - "./migrations/mysql/barimandts/20240905163614860_tables.sql:/docker-entrypoint-initdb.d/init_schema.sql"
