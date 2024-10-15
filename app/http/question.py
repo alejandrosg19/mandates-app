@@ -1,6 +1,8 @@
+# type: ignore[no-untyped-def]
 """This module contains the blueprint for the question handlers"""
 
 from flask import Blueprint, request
+
 from app.application.question import QuestionService
 from app.storage import repository
 
@@ -33,7 +35,7 @@ class QuestionBlueprint:
             )
             return "", 201
 
-        @self.blueprint.route("/<id>", methods=["DELETE"])
+        @self.blueprint.route("/<question_id>", methods=["DELETE"])
         def remove(question_id: int):
             """Remove endpoint, used to remove a question."""
             try:

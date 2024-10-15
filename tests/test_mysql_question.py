@@ -4,14 +4,15 @@ import unittest
 from datetime import datetime
 from unittest.mock import Mock
 from mysql import connector
+
 from app.domain.question import Question
-from app.storage.mysql.question import QuestionRepository
 from app.storage import repository
+from app.storage.mysql.question import QuestionRepository
+
 
 # pylint: disable=R0801
 class TestQuestionRepository(unittest.TestCase):
     """Tests for the QuestionRepository class"""
-
 
     def setUp(self):
         self.connection_mock = Mock()

@@ -2,6 +2,7 @@
 
 import typing
 from abc import ABC, abstractmethod
+
 from app.domain.analysis import Analysis
 
 
@@ -9,13 +10,13 @@ class AbstractAnalysisRepository(ABC):
     """Defines all operations that can be performed for mandate analisis analysis"""
 
     @abstractmethod
-    def find_all_by_release_id(self, release_id: int) -> typing.List[Analysis]:
+    def find_all_by_releases_id(self, releases_id: int) -> typing.List[Analysis]:
         """Finds all analysis in the repository"""
 
     @abstractmethod
-    def find_by_id_and_release_id(
-        self, analysis_id: str, release_id: int
-    ) -> typing.List[Analysis]:
+    def find_by_id_and_releases_id(
+        self, analysis_id: str, releases_id: int
+    ) -> Analysis:
         """Finds all analysis in the repository"""
 
     @abstractmethod
@@ -23,11 +24,9 @@ class AbstractAnalysisRepository(ABC):
         """Adds a analysis into the repository"""
 
     @abstractmethod
-    def remove(self, analysis_id: str, release_id: int) -> None:
+    def remove(self, analysis_id: str, releases_id: int) -> None:
         """Removes a analysis into the repository"""
 
     @abstractmethod
-    def update(
-        self, analysis_id: str, release_id: int, analysis: Analysis
-    ) -> None:
+    def update(self, analysis_id: str, releases_id: int, analysis: Analysis) -> None:
         """Adds a analysis into the repository"""

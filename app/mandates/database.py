@@ -1,9 +1,11 @@
 """Database helper functions"""
 
-from os import environ
 import typing
-from melitk.kvsclient import KVSDataBase, Item
+from os import environ
+
+from melitk.kvsclient import Item, KVSDataBase
 from melitk.kvsclient.exceptions import KeyNotFoundError
+
 from app.storage.infile import mandates
 
 

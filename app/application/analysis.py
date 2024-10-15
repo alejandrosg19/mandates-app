@@ -1,25 +1,42 @@
+# type: ignore[attr-defined]
 """Contains all operations to manipulate analysis made to the mandates releases"""
 
 import typing
+
+from app.domain.analysis import Analysis, AnalysisExtended
 from app.storage.analysis import AbstractAnalysisRepository
-from app.domain.analysis import Analysis
+from app.storage.release import AbstractReleaseRepository
 
 
 class AnalysisService:
     """Creates a new AnalysisDomainService service to manipulate analysis domains"""
 
-    def __init__(self, repository: AbstractAnalysisRepository):
+    def __init__(
+        self,
+        repository: AbstractAnalysisRepository,
+        repository_release: AbstractReleaseRepository,
+    ):
         self.repository = repository
+        self.repository_release = repository_release
 
-    def get_all_analysis(self, release_id: int) -> typing.List[Analysis]:
+    def get_all_analysis(self, releases_id: int) -> typing.List[str]:
         """Gets all existent mandates analysis"""
-        return self.repository.find_all_by_release_id(release_id)
+        analysis_by_releases = self.repository.find_all_by_releases_id(releases_id)
+        releases = self.repository_release.find_by_id(releases_id)
+        analysis_extended = [
+            AnalysisExtended(analysis,
+                             releases.created_at,
+                             releases.brand
+                             ).__dict__ for analysis in analysis_by_releases]
+        return analysis_extended
 
-    def get_analysis_by_id_and_release_id(
-        self, analysis_id: str, release_id: int
-    ) -> typing.List[Analysis]:
+    def get_analysis_by_id_and_releases_id(
+        self, analysis_id: str, releases_id: int
+    ) -> typing.Dict[str, typing.Any]:
         """Gets a mandate analisis analysis"""
-        return self.repository.find_by_id_and_release_id(analysis_id, release_id)
+        analysis = self.repository.find_by_id_and_releases_id(analysis_id, releases_id)
+        releases = self.repository_release.find_by_id(releases_id)
+        return AnalysisExtended(analysis, releases.created_at, releases.brand).to_dict()
 
     def create_analysis(
         self,
@@ -39,9 +56,9 @@ class AnalysisService:
         )
         self.repository.add(analysis)
 
-    def delete_analysis(self, analysis_id: str, release_id: int) -> None:
+    def delete_analysis(self, analysis_id: str, releases_id: int) -> None:
         """Removes an insight domain"""
-        self.repository.remove(analysis_id, release_id)
+        self.repository.remove(analysis_id, releases_id)
 
     def update_analysis(
         self,

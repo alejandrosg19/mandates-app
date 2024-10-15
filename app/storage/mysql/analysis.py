@@ -1,13 +1,16 @@
+# type: ignore[attr-defined]
 """AbstractQuestionRepository implementation for MySQL repository"""
 
-import json
 import datetime as dt
+import json
 from typing import List
-from typing_extensions import override
+
 from mysql import connector
-from app.storage.analysis import AbstractAnalysisRepository
+from typing_extensions import override
+
 from app.domain.analysis import Analysis
 from app.storage import repository
+from app.storage.analysis import AbstractAnalysisRepository
 
 
 class AnalysisRepository(AbstractAnalysisRepository):
@@ -20,9 +23,10 @@ class AnalysisRepository(AbstractAnalysisRepository):
         self.connection = connection
 
     @override
-    def find_all_by_release_id(self, release_id: int) -> List[Analysis]:
+    def find_all_by_releases_id(self, releases_id: int) -> List[Analysis]:
         cursor = None
         try:
+            self.connection.connect()
             if not self.connection.is_connected():
                 raise repository.RepositoryError()
 
@@ -30,8 +34,12 @@ class AnalysisRepository(AbstractAnalysisRepository):
             query = """SELECT id, releases_id, status, results, created_at, updated_at, deleted_at
                         FROM analysis
                         WHERE releases_id=%s AND deleted_at IS NULL"""
-            cursor.execute(query, (release_id,))
+            cursor.execute(query, (releases_id,))
             all_rows = cursor.fetchall()
+
+            if not all_rows:
+                raise repository.NotFoundError(f"No analysis found for releases_id: {releases_id}")
+
             analysis = [
                 Analysis(
                     analysis_id,
@@ -47,19 +55,20 @@ class AnalysisRepository(AbstractAnalysisRepository):
             return analysis
         except Exception as mysql_error:
             raise repository.RepositoryError(
-                "could not fetch insight domains"
+                "could not fetch analysis"
             ) from mysql_error
         finally:
             if cursor is not None:
                 cursor.close()
 
     @override
-    def find_by_id_and_release_id(
-        self, analysis_id: str, release_id: int
-    ) -> List[Analysis]:
+    def find_by_id_and_releases_id(
+        self, analysis_id: str, releases_id: int
+    ) -> Analysis:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError()
 
             cursor = self.connection.cursor()
@@ -67,36 +76,38 @@ class AnalysisRepository(AbstractAnalysisRepository):
                         FROM analysis
                         WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
 
-            cursor.execute(query, (analysis_id, release_id))
+            cursor.execute(query, (analysis_id, releases_id))
 
-            all_rows = cursor.fetchall()
-            analysis = [
-                Analysis(
-                    analysis_id,
-                    releases_id,
-                    status,
-                    results,
-                    created_at,
-                    updated_at,
-                    deleted_at,
-                )
-                for analysis_id, releases_id, status, results, created_at, updated_at, deleted_at in all_rows
-            ]
+            row = cursor.fetchone()
+            if row is None:
+                raise repository.NotFoundError("analysis not found")
 
-            return analysis
+            return Analysis(
+                analysis_id=row[0],
+                releases_id=row[1],
+                status=row[2],
+                results=row[3],
+                created_at=row[4],
+                updated_at=row[5],
+                deleted_at=row[6],
+            )
+
+        except repository.NotFoundError:
+            raise
         except Exception as mysql_error:
             raise repository.RepositoryError(
-                "could not fetch insight domains"
+                "could not fetch analysis"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
     def add(self, analysis: Analysis) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -109,7 +120,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                     analysis.analysis_id,
                     analysis.releases_id,
                     analysis.status,
-                    analysis.results,
+                    json.dumps(analysis.results),
                     now,
                 ),
             )
@@ -120,45 +131,48 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 "could not create a new analysis"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
-    def remove(self, analysis_id: str, release_id: int) -> None:
+    def remove(self, analysis_id: str, releases_id: int) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
             query = """UPDATE analysis
                           SET deleted_at=%s
-                        WHERE id=%s AND release_id=%s AND deleted_at IS NULL"""
+                        WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
-            cursor.execute(query, (now, analysis_id, release_id))
+            cursor.execute(query, (now, analysis_id, releases_id))
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
                     f"no analisis analysis with id={analysis_id} "
-                    f"and release_id={release_id} was found"
+                    f"and releases_id={releases_id} was found"
                 )
 
             self.connection.commit()
+
+        except repository.NotFoundError:
+            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
-                "could not remove insight domain"
+                "could not remove analysis"
             ) from mysql_error
         finally:
             if cursor:
                 cursor.close()
 
     @override
-    def update(
-        self, analysis_id: str, release_id: int, analysis: Analysis
-    ) -> None:
+    def update(self, analysis_id: str, releases_id: int, analysis: Analysis) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -177,21 +191,24 @@ class AnalysisRepository(AbstractAnalysisRepository):
                     results,
                     now,
                     analysis_id,
-                    release_id,
+                    releases_id,
                 ),
             )
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
                     f"no analisis analysis with "
-                    f"id={analysis_id} and release_id={release_id} was found"
+                    f"id={analysis_id} and releases_id={releases_id} was found"
                 )
 
             self.connection.commit()
+
+        except repository.NotFoundError:
+            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not update analysis"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()

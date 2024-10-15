@@ -1,12 +1,14 @@
+# type: ignore[no-untyped-def]
 """Test the repository for the InsightDomain entity"""
 
 import unittest
 from datetime import datetime
 from unittest.mock import Mock
 from mysql import connector
+
 from app.domain.insight_domain import InsightDomain
-from app.storage.mysql.insight_domain import InsightDomainRepository
 from app.storage import repository
+from app.storage.mysql.insight_domain import InsightDomainRepository
 
 
 class TestInsightDomainRepository(unittest.TestCase):
@@ -65,7 +67,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         # Assert
         self.assertEqual(str(context.exception), "could not fetch insight domains")
 
-    def test_find_all_by_release_id_success(self):
+    def test_find_all_by_releases_id_success(self):
         """Test the call to the repository to get all insight domains by release id"""
         # Arrange
         insight_domain_expected = [
@@ -79,12 +81,12 @@ class TestInsightDomainRepository(unittest.TestCase):
         ]
 
         # Act
-        insight_domain_resulted = self.repository_mock.find_all_by_release_id(1)
+        insight_domain_resulted = self.repository_mock.find_all_by_releases_id(1)
 
         # Assert
         self.assertEqual(insight_domain_expected, insight_domain_resulted)
 
-    def test_find_all_by_release_id_connection_error(self):
+    def test_find_all_by_releases_id_connection_error(self):
         """Test the call to the repository to get all insight domains by release id and
         raise an error when the connection is not established"""
         # Arrange
@@ -92,11 +94,11 @@ class TestInsightDomainRepository(unittest.TestCase):
 
         # Act and Assert
         with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.find_all_by_release_id(1)
+            self.repository_mock.find_all_by_releases_id(1)
 
         self.assertEqual(str(context.exception), "Database connection error")
 
-    def test_find_all_by_release_id_error(self):
+    def test_find_all_by_releases_id_error(self):
         """Test the call to the repository to get all insight domains by release id and
         raise an error occurs"""
         # Arrange
@@ -105,7 +107,7 @@ class TestInsightDomainRepository(unittest.TestCase):
 
         # Act and Assert
         with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.find_all_by_release_id(1)
+            self.repository_mock.find_all_by_releases_id(1)
 
         self.assertEqual(str(context.exception), "could not fetch insight domains")
 

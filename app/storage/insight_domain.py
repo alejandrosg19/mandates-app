@@ -2,6 +2,7 @@
 
 import typing
 from abc import ABC, abstractmethod
+
 from app.domain.insight_domain import InsightDomain
 
 
@@ -13,7 +14,7 @@ class AbstractInsightDomainRepository(ABC):
         """Finds all insight domains in the repository"""
 
     @abstractmethod
-    def find_all_by_release_id(self, release_id: int) -> typing.List[InsightDomain]:
+    def find_all_by_releases_id(self, releases_id: int) -> typing.List[InsightDomain]:
         """Finds all insight domains in the repository"""
 
     @abstractmethod
@@ -21,11 +22,11 @@ class AbstractInsightDomainRepository(ABC):
         """Adds a insight domain into the repository"""
 
     @abstractmethod
-    def remove(self, insight_domain_id: int, release_id: int) -> None:
+    def remove(self, insight_domain_id: int, releases_id: int) -> None:
         """Removes a insight domain into the repository"""
 
     @abstractmethod
     def update(
-        self, insight_domain_id: int, release_id: int, insight_domain: InsightDomain
+        self, insight_domain_id: int, releases_id: int, insight_domain: InsightDomain
     ) -> None:
         """Updates a insight domain into the repository"""

@@ -1,12 +1,15 @@
+# type: ignore[attr-defined]
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
 import typing
-from typing_extensions import override
+
 from mysql import connector
-from app.storage.release import AbstractReleaseRepository
+from typing_extensions import override
+
 from app.domain.release import Release
 from app.storage import repository
+from app.storage.release import AbstractReleaseRepository
 
 
 class ReleaseRepository(AbstractReleaseRepository):
@@ -20,11 +23,12 @@ class ReleaseRepository(AbstractReleaseRepository):
     def find_all(self) -> typing.List[Release]:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """SELECT id, name, created_at, updated_at, deleted_at
+            query = """SELECT id, name, brand, created_at, updated_at, deleted_at
                         FROM releases
                         WHERE deleted_at IS NULL"""
 
@@ -35,11 +39,12 @@ class ReleaseRepository(AbstractReleaseRepository):
                 Release(
                     id,
                     name,
+                    brand,
                     created_at,
                     updated_at,
                     deleted_at,
                 )
-                for id, name, created_at, updated_at, deleted_at in all_rows
+                for id, name, brand, created_at, updated_at, deleted_at in all_rows
             ]
             return releases
         except connector.Error as mysql_error:
@@ -47,61 +52,62 @@ class ReleaseRepository(AbstractReleaseRepository):
                 "could not fetch releases"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
-    def find_by_id(self, release_id: int) -> Release:
+    def find_by_id(self, releases_id: int) -> Release:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """SELECT id, name, created_at, updated_at, deleted_at
+            query = """SELECT id, name, brand, created_at, updated_at, deleted_at
                         FROM releases
                         WHERE id=%s AND deleted_at IS NULL"""
 
-            cursor.execute(query, (release_id,))
+            cursor.execute(query, (releases_id,))
 
             row = cursor.fetchone()
             if row is None:
                 raise repository.NotFoundError(
-                    f"could not find the release with id={release_id}"
+                    f"could not find the release with id={releases_id}"
                 )
 
             release = Release(
-                release_id=row[0],
+                releases_id=row[0],
                 name=row[1],
-                created_at=row[2],
-                updated_at=row[3],
-                deleted_at=row[4],
+                brand=row[2],
+                created_at=row[3],
+                updated_at=row[4],
+                deleted_at=row[5],
             )
 
             return release
+        except repository.NotFoundError:
+            raise
         except connector.Error as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch releases"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
     def add(self, release: Release) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = "INSERT INTO releases (name, created_at) VALUES (%s, %s)"
+            query = "INSERT INTO releases (name, brand, created_at) VALUES (%s, %s, %s)"
             now = dt.datetime.now(dt.timezone.utc)
-            cursor.execute(
-                query,
-                release.name,
-                now,
-            )
+            cursor.execute(query, (release.name, release.brand, now))
             self.connection.commit()
         except connector.Error as mysql_error:
             self.connection.rollback()
@@ -109,14 +115,15 @@ class ReleaseRepository(AbstractReleaseRepository):
                 "could not create new release"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
-    def remove(self, release_id: int) -> None:
+    def remove(self, releases_id: int) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -124,32 +131,35 @@ class ReleaseRepository(AbstractReleaseRepository):
                           SET deleted_at=%s
                         WHERE id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
-            cursor.execute(query, (now, release_id))
+            cursor.execute(query, (now, releases_id))
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
-                    f"no releases with id={release_id} was found"
+                    f"no releases with id={releases_id} was found"
                 )
 
             self.connection.commit()
+        except repository.NotFoundError:
+            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not remove release"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
-    def update(self, release_id: int, release: Release) -> None:
+    def update(self, releases_id: int, release: Release) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
             query = """UPDATE releases
-                          SET name=%s, updated_at=%s
+                          SET name=%s, brand=%s, updated_at=%s
                         WHERE id=%d
                           AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
@@ -157,21 +167,25 @@ class ReleaseRepository(AbstractReleaseRepository):
                 query,
                 (
                     release.name,
+                    release.brand,
                     now,
-                    release_id,
+                    releases_id,
                 ),
             )
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
-                    f"no release with id={release_id} was found"
+                    f"no release with id={releases_id} was found"
                 )
 
             self.connection.commit()
+
+        except repository.NotFoundError:
+            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not update release"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()

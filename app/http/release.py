@@ -1,3 +1,4 @@
+# type: ignore[no-untyped-def]
 """Release handlers"""
 
 import flask
@@ -43,11 +44,11 @@ class ReleaseBlueprint:
         def create_release():
             """Create endpoint, used to create a new release."""
             data = flask.request.json
-            self.release_service.create_release(data["name"])
+            self.release_service.create_release(data["name"], data["brand"])
             return "", 201
 
-        @self.blueprint.route("/<int:id>/analyze", methods=["POST"])
-        def analyze_release(release_id: int):
+        @self.blueprint.route("/<int:releases_id>/analyze", methods=["POST"])
+        def analyze_release(releases_id: int):
             """Analyze endpoint, used to initiate an analisis for all docs
             containing the entire release"""
             try:
@@ -55,7 +56,7 @@ class ReleaseBlueprint:
                     self.worker_config.queue
                 )
                 analysis_task = {
-                    "release_id": release_id,
+                    "releases_id": releases_id,
                 }
                 response: StandardProduceResponse = producer.produce(analysis_task)
                 analysis_task["queue_task_id"] = response.task_id
@@ -64,25 +65,26 @@ class ReleaseBlueprint:
             except Exception as generic_error:
                 flask.current_app.logger.error(
                     "could not analize mandate.",
-                    extra={"tags": {"release_id": release_id, "error": generic_error}},
+                    extra={
+                        "tags": {"releases_id": releases_id, "error": generic_error}
+                    },
                     exc_info=True,
                 )
                 return (
                     flask.jsonify(
                         {
                             "code": "internal_server_error",
-                            "message": """is not possible to analyze
-                            the release mandates at this moment""",
+                            "message": """is not possible to analyze the release mandates at this moment""",
                         }
                     ),
                     500,
                 )
 
-        @self.blueprint.route("/<int:id>", methods=["DELETE"])
-        def remove_release(release_id: int):
+        @self.blueprint.route("/<int:releases_id>", methods=["DELETE"])
+        def remove_release(releases_id: int):
             """Remove endpoint, used to remove a release."""
             try:
-                self.release_service.delete_release(release_id)
+                self.release_service.delete_release(releases_id)
             except repository.NotFoundError:
                 return "", 404
             except repository.RepositoryError:

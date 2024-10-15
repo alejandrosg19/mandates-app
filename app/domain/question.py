@@ -1,8 +1,9 @@
 """This module contains the Question class"""
 
-from datetime import datetime
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Optional
+
 
 @dataclass
 class Question:
@@ -25,13 +26,21 @@ class Question:
         _question = str(obj.get("question"))
         _prompt = str(obj.get("prompt"))
         _yes_or_no = bool(obj.get("yes_or_no"))
-        print(f"obj.get('created_at'): {obj.get('created_at')}, type: {type(obj.get('created_at'))}")
         _created_at: Optional[datetime] = (
-            datetime.fromisoformat(obj["created_at"]) if isinstance(obj.get("created_at"), str) else None)
+            datetime.fromisoformat(obj["created_at"])
+            if isinstance(obj.get("created_at"), str)
+            else None
+        )
         _updated_at: Optional[datetime] = (
-            datetime.fromisoformat(obj["updated_at"]) if isinstance(obj.get("updated_at"), str) else None)
+            datetime.fromisoformat(obj["updated_at"])
+            if isinstance(obj.get("updated_at"), str)
+            else None
+        )
         _deleted_at: Optional[datetime] = (
-            datetime.fromisoformat(obj["deleted_at"]) if isinstance(obj.get("deleted_at"), str) else None)
+            datetime.fromisoformat(obj["deleted_at"])
+            if isinstance(obj.get("deleted_at"), str)
+            else None
+        )
         return Question(
             _question_id,
             _name,

@@ -2,6 +2,7 @@
 
 # pylint: disable=W0621
 import unittest.mock
+
 import pytest
 from app.infra.assistants import AIAssistant, AIAssistantError
 

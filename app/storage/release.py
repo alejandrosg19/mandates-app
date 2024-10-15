@@ -2,6 +2,7 @@
 
 import typing
 from abc import ABC, abstractmethod
+
 from app.domain.release import Release
 
 
@@ -13,7 +14,7 @@ class AbstractReleaseRepository(ABC):
         """Finds all releases in the repository"""
 
     @abstractmethod
-    def find_by_id(self, release_id: int) -> Release:
+    def find_by_id(self, releases_id: int) -> Release:
         """Finds a release wuth the given id in the repository"""
 
     @abstractmethod
@@ -21,9 +22,9 @@ class AbstractReleaseRepository(ABC):
         """Adds a questions into the repository"""
 
     @abstractmethod
-    def remove(self, release_id: int) -> None:
+    def remove(self, releases_id: int) -> None:
         """Removes a question into the repository"""
 
     @abstractmethod
-    def update(self, release_id: int, release: Release) -> None:
+    def update(self, releases_id: int, release: Release) -> None:
         """Updates a question into the repository"""

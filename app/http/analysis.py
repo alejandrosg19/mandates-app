@@ -2,6 +2,7 @@
 """This module defines the analysis blueprint"""
 
 import flask
+
 from app.application.analysis import AnalysisService
 from app.storage import repository
 
@@ -22,22 +23,22 @@ class AnalysisBlueprint:
     def register_routes(self):
         """Registers all routes"""
 
-        @self.release_blueprint.route("/<int:release_id>/analysis", methods=["GET"])
+        @self.release_blueprint.route("/<int:releases_id>/analysis", methods=["GET"])
         @self.blueprint.route("/", methods=["GET"])
-        def list_all_analysis(release_id: int):
+        def list_all_analysis(releases_id: int):
             """Lists all mandate analisis analysis"""
-            analysis = self.analysis_service.get_all_analysis(release_id)
+            analysis = self.analysis_service.get_all_analysis(releases_id)
             return analysis, 200
 
-        @self.release_blueprint.route("/<int:release_id>/analysis", methods=["GET"])
-        @self.blueprint.route("/<id>", methods=["GET"])
-        def get(analysis_id: str, release_id: int):
+        @self.release_blueprint.route(
+            "/<int:releases_id>/analysis/<int:analysis_id>", methods=["GET"]
+        )
+        @self.blueprint.route("/", methods=["GET"])
+        def get(analysis_id: str, releases_id: int):
             """Remove endpoint, used to remove a mandate analisis analysis"""
             try:
-                analysis = (
-                    self.analysis_service.get_analysis_by_id_and_release_id(
-                        analysis_id, release_id
-                    )
+                analysis = self.analysis_service.get_analysis_by_id_and_releases_id(
+                    analysis_id, releases_id
                 )
                 return analysis
             except repository.NotFoundError:
@@ -46,13 +47,13 @@ class AnalysisBlueprint:
                 return "", 500
 
         @self.release_blueprint.route(
-            "/<int:release_id>/analysis", methods=["DELETE"]
+            "/<int:releases_id>/analysis/<int:analysis_id>", methods=["DELETE"]
         )
-        @self.blueprint.route("/<id>", methods=["DELETE"])
-        def remove_analysis(analysis_id: str, release_id: int):
+        @self.blueprint.route("/", methods=["DELETE"])
+        def remove_analysis(analysis_id: str, releases_id: int):
             """Remove endpoint, used to remove a mandate analisis analysis"""
             try:
-                self.analysis_service.delete_analysis(analysis_id, release_id)
+                self.analysis_service.delete_analysis(analysis_id, releases_id)
             except repository.NotFoundError:
                 return "", 404
             except repository.RepositoryError:

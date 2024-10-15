@@ -1,12 +1,15 @@
+# type: ignore[attr-defined]
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
 import typing
-from typing_extensions import override
+
 from mysql import connector
-from app.storage.insight_domain import AbstractInsightDomainRepository
+from typing_extensions import override
+
 from app.domain.insight_domain import InsightDomain
 from app.storage import repository
+from app.storage.insight_domain import AbstractInsightDomainRepository
 
 
 class InsightDomainRepository(AbstractInsightDomainRepository):
@@ -20,7 +23,8 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
     def find_all(self) -> typing.List[InsightDomain]:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -48,14 +52,15 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 "could not fetch insight domains"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
-    def find_all_by_release_id(self, release_id: int) -> typing.List[InsightDomain]:
+    def find_all_by_releases_id(self, releases_id: int) -> typing.List[InsightDomain]:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -63,7 +68,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                         FROM domains
                         WHERE releases_id=%s AND deleted_at IS NULL"""
 
-            cursor.execute(query, (release_id,))
+            cursor.execute(query, (releases_id,))
 
             all_rows = cursor.fetchall()
             insight_domains = [
@@ -83,14 +88,15 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 "could not fetch insight domains"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
     def add(self, insight_domain: InsightDomain) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -99,7 +105,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
             cursor.execute(
                 query,
                 (
-                    insight_domain.release_id,
+                    insight_domain.releases_id,
                     insight_domain.name,
                     now,
                 ),
@@ -111,51 +117,56 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 "could not create a new insight domains"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
-    def remove(self, insight_domain_id: int, release_id: int) -> None:
+    def remove(self, insight_domain_id: int, releases_id: int) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
             query = """UPDATE domains
                           SET deleted_at=%s
-                        WHERE id=%s AND release_id=%s AND deleted_at IS NULL"""
+                        WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
-            cursor.execute(query, (now, insight_domain_id, release_id))
+            cursor.execute(query, (now, insight_domain_id, releases_id))
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
                     f"no insight domain with id={insight_domain_id} was found"
                 )
 
             self.connection.commit()
+
+        except repository.NotFoundError:
+            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not remove insight domain"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
     def update(
-        self, insight_domain_id: int, release_id: int, insight_domain: InsightDomain
+        self, insight_domain_id: int, releases_id: int, insight_domain: InsightDomain
     ) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
             query = """UPDATE domain
                           SET name=%s, updated_at=%s
                         WHERE id=%s
-                          AND release_id=%s
+                          AND releases_id=%s
                           AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(
@@ -164,7 +175,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                     insight_domain.name,
                     now,
                     insight_domain_id,
-                    release_id,
+                    releases_id,
                 ),
             )
             if cursor.rowcount == 0:
@@ -173,11 +184,14 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 )
 
             self.connection.commit()
+
+        except repository.NotFoundError:
+            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not update insight domain"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()

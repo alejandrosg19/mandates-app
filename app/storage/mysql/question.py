@@ -1,12 +1,14 @@
 """AbstractQuestionRepository implementation for MySQL repository"""
 
-import typing
 import datetime as dt
+import typing
+
 from mysql import connector
 from typing_extensions import override  # type: ignore[attr-defined]
-from app.storage.question import AbstractQuestionRepository
+
 from app.domain.question import Question
 from app.storage import repository
+from app.storage.question import AbstractQuestionRepository
 
 
 class QuestionRepository(AbstractQuestionRepository):
@@ -20,7 +22,8 @@ class QuestionRepository(AbstractQuestionRepository):
     def find_all(self) -> typing.List[Question]:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -51,14 +54,15 @@ class QuestionRepository(AbstractQuestionRepository):
                 "could not fetch questions"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
     def add(self, question: Question) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -82,14 +86,15 @@ class QuestionRepository(AbstractQuestionRepository):
                 "could not create new question"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
     def remove(self, question_id: int) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -104,20 +109,24 @@ class QuestionRepository(AbstractQuestionRepository):
                 )
 
             self.connection.commit()
+
+        except repository.NotFoundError as not_found_error:
+            raise not_found_error
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not remove question"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()
 
     @override
     def update(self, question_id: int, question: Question) -> None:
         cursor = None
         try:
-            if self.connection.is_connected() is False:
+            self.connection.connect()
+            if not self.connection.is_connected():
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
@@ -143,11 +152,14 @@ class QuestionRepository(AbstractQuestionRepository):
                 )
 
             self.connection.commit()
+
+        except repository.NotFoundError as not_found_error:
+            raise not_found_error
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not update question"
             ) from mysql_error
         finally:
-            if cursor is not None:
+            if cursor:
                 cursor.close()

@@ -1,8 +1,9 @@
 """Contains all operations to manipulate questions made to the mandates releases"""
 
 from typing import List
-from app.storage.question import AbstractQuestionRepository
+
 from app.domain.question import Question
+from app.storage.question import AbstractQuestionRepository
 
 
 class QuestionService:

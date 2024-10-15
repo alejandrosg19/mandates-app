@@ -2,6 +2,7 @@
 
 import unittest
 from unittest.mock import Mock
+
 from app.application.insight_domain import InsightDomainService
 from app.domain.insight_domain import InsightDomain
 
@@ -19,7 +20,7 @@ class TestInsigDomainService(unittest.TestCase):
         data = [
             {
                 "insight_domain_id": 1,
-                "release_id": 1,
+                "releases_id": 1,
                 "name": "domain_1",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
@@ -27,7 +28,7 @@ class TestInsigDomainService(unittest.TestCase):
             },
             {
                 "insight_domain_id": 2,
-                "release_id": 1,
+                "releases_id": 1,
                 "name": "domain_1",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
@@ -35,7 +36,7 @@ class TestInsigDomainService(unittest.TestCase):
             },
             {
                 "insight_domain_id": 3,
-                "release_id": 1,
+                "releases_id": 1,
                 "name": "domain_1",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
@@ -47,7 +48,7 @@ class TestInsigDomainService(unittest.TestCase):
             InsightDomain.from_dict(data[1]),
             InsightDomain.from_dict(data[2]),
         ]
-        self.repository_mock.find_all_by_release_id.return_value = expected_domains
+        self.repository_mock.find_all_by_releases_id.return_value = expected_domains
 
         # Act
         domains = self.service_mock.get_all_domains(1)
@@ -60,7 +61,7 @@ class TestInsigDomainService(unittest.TestCase):
         # Arrange
         expected_domain_to_add = InsightDomain(
             insight_domain_id=0,
-            release_id=1,
+            releases_id=1,
             name="domain_1",
             created_at=None,
             updated_at=None,
@@ -86,7 +87,7 @@ class TestInsigDomainService(unittest.TestCase):
         # Arrange
         expected_domain_to_add = InsightDomain(
             insight_domain_id=1,
-            release_id=2,
+            releases_id=2,
             name="domain_1",
             created_at=None,
             updated_at=None,
