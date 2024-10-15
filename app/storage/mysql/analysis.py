@@ -8,7 +8,7 @@ from typing import List
 from mysql import connector
 from typing_extensions import override
 
-from app.domain.analysis import Analysis
+import app.domain.analysis as domain
 from app.storage import repository
 from app.storage.analysis import AbstractAnalysisRepository
 
@@ -23,7 +23,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
         self.connection = connection
 
     @override
-    def find_all_by_releases_id(self, releases_id: int) -> List[Analysis]:
+    def find_all_by_releases_id(self, releases_id: int) -> List[domain.Analysis]:
         cursor = None
         try:
             self.connection.connect()
@@ -41,7 +41,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 raise repository.NotFoundError(f"No analysis found for releases_id: {releases_id}")
 
             analysis = [
-                Analysis(
+                domain.Analysis(
                     analysis_id,
                     releases_id,
                     status,
@@ -64,7 +64,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
     @override
     def find_by_id_and_releases_id(
         self, analysis_id: str, releases_id: int
-    ) -> Analysis:
+    ) -> domain.Analysis:
         cursor = None
         try:
             self.connection.connect()
@@ -82,7 +82,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
             if row is None:
                 raise repository.NotFoundError("analysis not found")
 
-            return Analysis(
+            return domain.Analysis(
                 analysis_id=row[0],
                 releases_id=row[1],
                 status=row[2],
@@ -103,7 +103,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 cursor.close()
 
     @override
-    def add(self, analysis: Analysis) -> None:
+    def add(self, analysis: domain.Analysis) -> None:
         cursor = None
         try:
             self.connection.connect()
@@ -168,7 +168,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 cursor.close()
 
     @override
-    def update(self, analysis_id: str, releases_id: int, analysis: Analysis) -> None:
+    def update(self, analysis_id: str, releases_id: int, analysis: domain.Analysis) -> None:
         cursor = None
         try:
             self.connection.connect()

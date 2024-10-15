@@ -8,7 +8,7 @@ from app.storage.analysis import AbstractAnalysisRepository
 from app.storage.release import AbstractReleaseRepository
 
 
-class AnalysisService:
+class Service:
     """Creates a new AnalysisDomainService service to manipulate analysis domains"""
 
     def __init__(

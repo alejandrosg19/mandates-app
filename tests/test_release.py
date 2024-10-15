@@ -1,10 +1,12 @@
+# type: ignore[no-untyped-def]
+# pylint: disable=R0801
 """Test the ReleaseService class"""
 
 import unittest
 from unittest.mock import Mock
 
-from app.application.release import ReleaseService
-from app.domain.release import Release
+import app.application.release as app_release
+import app.domain.release as domain
 
 
 class TestReleaseService(unittest.TestCase):
@@ -12,7 +14,7 @@ class TestReleaseService(unittest.TestCase):
 
     def setUp(self):
         self.repository_mock = Mock()
-        self.service_mock = ReleaseService(self.repository_mock)
+        self.service_mock = app_release.Service(self.repository_mock)
 
     def test_get_all_releases(self):
         """Test the call to the repository to get all releases"""
@@ -44,9 +46,9 @@ class TestReleaseService(unittest.TestCase):
             },
         ]
         expected_releases = [
-            Release.from_dict(data[0]),
-            Release.from_dict(data[1]),
-            Release.from_dict(data[2]),
+            domain.Release.from_dict(data[0]),
+            domain.Release.from_dict(data[1]),
+            domain.Release.from_dict(data[2]),
         ]
 
         self.repository_mock.find_all.return_value = expected_releases
@@ -60,7 +62,7 @@ class TestReleaseService(unittest.TestCase):
     def test_create_release(self):
         """Test the call to the repository to add a release"""
         # Arrange
-        expected_release_to_add = Release(
+        expected_release_to_add = domain.Release(
             releases_id=0,
             name="release_3",
             brand="visa",
@@ -86,7 +88,7 @@ class TestReleaseService(unittest.TestCase):
     def test_update_release(self):
         """Test the call to the repository to update a release"""
         # Arrange
-        expected_release_to_update = Release(
+        expected_release_to_update = domain.Release(
             releases_id=4,
             name="release_3",
             brand="visa",

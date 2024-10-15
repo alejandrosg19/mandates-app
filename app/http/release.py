@@ -1,4 +1,5 @@
 # type: ignore[no-untyped-def]
+# pylint: disable=W0703
 """Release handlers"""
 
 import flask
@@ -8,8 +9,8 @@ from melitk.workqueues import (
     new_workqueue_standard_producer,
 )
 
-from app.application.mandate import MandateService
-from app.application.release import ReleaseService
+import app.application.mandate as mandate
+import app.application.release as app_release
 from app.config import config
 from app.storage import repository
 
@@ -19,8 +20,8 @@ class ReleaseBlueprint:
 
     def __init__(
         self,
-        release_service: ReleaseService,
-        mandate_service: MandateService,
+        release_service: app_release.Service,
+        mandate_service: mandate.Service,
         worker_config: config.Worker,
     ):
         self.release_service = release_service

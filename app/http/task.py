@@ -1,3 +1,7 @@
+# pylint: disable=W0703
+# type: ignore[no-untyped-def]
+# type: ignore[name-defined]
+
 """Module with mandates endpoints."""
 
 import threading
@@ -7,14 +11,14 @@ from http import HTTPStatus
 import flask
 from melitk.workqueues import WQWorker, new_workqueue_worker
 
-from app.application.mandate import MandateService
+from app.application import mandate
 from app.config import config
 
 
 class TaskBlueprint:
     """Blueprint for analysis handlers"""
 
-    def __init__(self, worker_config: config.Worker, mandate_service: MandateService):
+    def __init__(self, worker_config: config.Worker, mandate_service: mandate.Service):
         self.worker_config = worker_config
         self.mandate_service = mandate_service
         # Crear el Blueprint

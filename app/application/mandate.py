@@ -1,11 +1,13 @@
 # type: ignore[attr-defined]
+# pylint: disable=R0902
+# pylint: disable=R0913
 """Class for mandates analize"""
 
 import typing
 
 from melitk import logging
 
-from app.application.analysis import AnalysisService
+from app.application import analysis
 from app.domain.insight_domain import InsightDomain
 from app.domain.question import Question
 from app.infra import assistants
@@ -20,7 +22,7 @@ class MandateAnalisisError(assistants.AIAssistantError):
     """Represents an error when an analisis of a mandate was not posible becasue of an error"""
 
 
-class MandateService:
+class Service:
     """Class to interact with fury AI Assistant for mandates analizing"""
 
     _PROMPT = (
@@ -49,7 +51,7 @@ class MandateService:
     def __init__(
         self,
         assistant: assistants.AIAssistant,
-        analysis_service: AnalysisService,
+        analysis_service: analysis.Service,
         releases_repository: AbstractReleaseRepository,
         domain_repository: AbstractInsightDomainRepository,
         question_repository: AbstractQuestionRepository,
@@ -64,7 +66,7 @@ class MandateService:
         self, conversation_id: str, question: str, additional_prompt: str
     ) -> str:
         """Initiates a chat with the AI Assistant"""
-        complete_prompt = MandateService._PROMPT % (additional_prompt)
+        complete_prompt = Service._PROMPT % (additional_prompt)
         response = self.assistant.chat(
             conversation_id=conversation_id,
             question=question,
@@ -76,7 +78,7 @@ class MandateService:
     def create_conversation(self, domain_name: str, llm: dict) -> str:
         """Creates a conversation chat with the AI Assistant"""
         yes_no_prompt = ""
-        complete_prompt = MandateService._PROMPT % (yes_no_prompt)
+        complete_prompt = Service._PROMPT % (yes_no_prompt)
         response = self.assistant.create_conversation(
             domain_name=domain_name, use_history=True, prompt=complete_prompt, llm=llm
         )

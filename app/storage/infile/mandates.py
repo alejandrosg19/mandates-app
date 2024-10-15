@@ -1,3 +1,6 @@
+# type: ignore[attr-defined]
+# type: ignore[no-untyped-def]
+
 """This module contains the MandatesRepository class for a local development database."""
 
 import json
@@ -19,7 +22,7 @@ class MandatesRepository(repository.Mandates):
         self.data_dir = os.path.join(os.path.dirname(__file__), "data")
         os.makedirs(self.data_dir, exist_ok=True)
 
-    def _get_file_path(self, key) -> str:
+    def _get_file_path(self, key: str) -> str:
         return os.path.join(self.data_dir, f"{key}.json")
 
     @override

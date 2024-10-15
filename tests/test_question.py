@@ -1,9 +1,11 @@
+# type: ignore[no-untyped-def]
+# pylint: disable=R0801
 """Tests for the question service."""
 
 import unittest
 from unittest.mock import Mock
 
-from app.application.question import QuestionService
+from app.application import question as app_question
 from app.domain.question import Question
 
 
@@ -12,7 +14,7 @@ class TestQuestionService(unittest.TestCase):
 
     def setUp(self):
         self.repository_mock = Mock()
-        self.service_mock = QuestionService(self.repository_mock)
+        self.service_mock = app_question.Service(self.repository_mock)
 
     def test_get_all_questions(self):
         """Test the call to the repository to get all questions"""

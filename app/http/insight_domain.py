@@ -3,7 +3,7 @@
 
 import flask
 
-from app.application.insight_domain import InsightDomainService
+from app.application import insight_domain
 from app.storage import repository
 
 
@@ -12,7 +12,7 @@ class InsightDomainBlueprint:
 
     def __init__(
         self,
-        insight_domain_service: InsightDomainService,
+        insight_domain_service: insight_domain.Service,
         release_blueprint: flask.Blueprint,
     ):
         self.insight_domain_service = insight_domain_service

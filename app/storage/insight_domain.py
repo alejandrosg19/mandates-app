@@ -1,24 +1,25 @@
+# type: ignore[attr-defined]
 """This module defines the abstract class for the insight domain repository"""
 
 import typing
 from abc import ABC, abstractmethod
 
-from app.domain.insight_domain import InsightDomain
+import app.domain.insight_domain as domain
 
 
 class AbstractInsightDomainRepository(ABC):
     """Defines all operations that can be performed for insight domains"""
 
     @abstractmethod
-    def find_all(self) -> typing.List[InsightDomain]:
+    def find_all(self) -> typing.List[domain.InsightDomain]:
         """Finds all insight domains in the repository"""
 
     @abstractmethod
-    def find_all_by_releases_id(self, releases_id: int) -> typing.List[InsightDomain]:
+    def find_all_by_releases_id(self, releases_id: int) -> typing.List[domain.InsightDomain]:
         """Finds all insight domains in the repository"""
 
     @abstractmethod
-    def add(self, insight_domain: InsightDomain) -> None:
+    def add(self, insight_domain: domain.InsightDomain) -> None:
         """Adds a insight domain into the repository"""
 
     @abstractmethod
@@ -27,6 +28,6 @@ class AbstractInsightDomainRepository(ABC):
 
     @abstractmethod
     def update(
-        self, insight_domain_id: int, releases_id: int, insight_domain: InsightDomain
+        self, insight_domain_id: int, releases_id: int, insight_domain: domain.InsightDomain
     ) -> None:
         """Updates a insight domain into the repository"""

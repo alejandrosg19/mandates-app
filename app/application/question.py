@@ -6,7 +6,7 @@ from app.domain.question import Question
 from app.storage.question import AbstractQuestionRepository
 
 
-class QuestionService:
+class Service:
     """Creates a new QuestionService service to manipulate questions"""
 
     def __init__(self, repository: AbstractQuestionRepository):

@@ -1,6 +1,7 @@
+# pylint: disable=wrong-import-position
+# type: ignore[attr-defined]
 """Run flask app."""
 
-# pylint: disable=wrong-import-position
 from . import create_app
 import os
 import newrelic.agent

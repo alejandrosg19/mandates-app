@@ -7,7 +7,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## Fixed
+## [0.1.4] - 2024-10-15
+
+### Fixed
 
 - Fix and test endpoints. [`BARI-14726`](https://mercadolibre.atlassian.net/browse/BARI-14726) 
 

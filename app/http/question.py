@@ -3,14 +3,14 @@
 
 from flask import Blueprint, request
 
-from app.application.question import QuestionService
+from app.application import question
 from app.storage import repository
 
 
 class QuestionBlueprint:
     """Blueprint for question handlers"""
 
-    def __init__(self, question_service: QuestionService):
+    def __init__(self, question_service: question.Service):
         self.question_service = question_service
         # Crear el Blueprint
         self.blueprint = Blueprint("questions", __name__)
