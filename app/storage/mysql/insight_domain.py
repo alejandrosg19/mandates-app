@@ -7,7 +7,7 @@ import typing
 from mysql import connector
 from typing_extensions import override
 
-from app.domain.insight_domain import InsightDomain
+import app.domain.insight_domain as domain
 from app.storage import repository
 from app.storage.insight_domain import AbstractInsightDomainRepository
 
@@ -20,7 +20,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
         self.connection = connection
 
     @override
-    def find_all(self) -> typing.List[InsightDomain]:
+    def find_all(self) -> typing.List[domain.InsightDomain]:
         cursor = None
         try:
             self.connection.connect()
@@ -36,7 +36,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
 
             all_rows = cursor.fetchall()
             insight_domains = [
-                InsightDomain(
+                domain.InsightDomain(
                     id,
                     releases_id,
                     name,
@@ -56,7 +56,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 cursor.close()
 
     @override
-    def find_all_by_releases_id(self, releases_id: int) -> typing.List[InsightDomain]:
+    def find_all_by_releases_id(self, releases_id: int) -> typing.List[domain.InsightDomain]:
         cursor = None
         try:
             self.connection.connect()
@@ -72,7 +72,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
 
             all_rows = cursor.fetchall()
             insight_domains = [
-                InsightDomain(
+                domain.InsightDomain(
                     id,
                     releases_id,
                     name,
@@ -92,7 +92,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 cursor.close()
 
     @override
-    def add(self, insight_domain: InsightDomain) -> None:
+    def add(self, insight_domain: domain.InsightDomain) -> None:
         cursor = None
         try:
             self.connection.connect()
@@ -154,7 +154,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
 
     @override
     def update(
-        self, insight_domain_id: int, releases_id: int, insight_domain: InsightDomain
+        self, insight_domain_id: int, releases_id: int, insight_domain: domain.InsightDomain
     ) -> None:
         cursor = None
         try:

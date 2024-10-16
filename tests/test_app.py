@@ -1,3 +1,4 @@
+# type: ignore[no-untyped-def]
 """Test the Flask application."""
 
 from unittest import mock

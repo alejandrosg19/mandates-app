@@ -1,3 +1,6 @@
+# type: ignore[attr-defined]
+# type: ignore[no-any-return]
+
 """Database helper functions"""
 
 import typing
@@ -9,7 +12,7 @@ from melitk.kvsclient.exceptions import KeyNotFoundError
 from app.storage.infile import mandates
 
 
-def get_database_client() -> None:
+def get_database_client() -> typing.Any:
     """Get the database client based on the environment variable APPLICATION"""
     application = environ.get("APPLICATION", "local")
     if application == "local":
@@ -34,7 +37,7 @@ def add_to_lastest_analysis(db_client: typing.Any, task_id: str) -> None:
     db_client.update(latest_tasks)
 
 
-def get_latest_analysis(db_client: typing.Any) -> list:
+def get_latest_analysis(db_client: typing.Any) -> typing.List[typing.Any]:
     """Get the latest analysis"""
     latest_tasks = db_client.get("latest_tasks")
     result = db_client.bulk_get(latest_tasks.value)

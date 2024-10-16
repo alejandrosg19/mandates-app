@@ -5,7 +5,7 @@ import unittest
 from datetime import datetime
 from unittest.mock import Mock
 
-from app.application.analysis import AnalysisService
+import app.application.analysis as app_analysis
 from app.domain.analysis import Analysis, AnalysisExtended
 from app.domain.release import Release
 
@@ -16,7 +16,7 @@ class TestAnalysisService(unittest.TestCase):
     def setUp(self):
         self.mock_repository = Mock()
         self.mock_repository_release = Mock()
-        self.service = AnalysisService(
+        self.service = app_analysis.Service(
             self.mock_repository, self.mock_repository_release
         )
 

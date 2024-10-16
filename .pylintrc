@@ -421,7 +421,7 @@ disable=raw-checker-failed, bad-inline-option, locally-disabled, file-ignored,
         suppressed-message, useless-suppression, deprecated-pragma,
         use-symbolic-message-instead, too-many-instance-attributes,
         too-many-arguments, too-few-public-methods, broad-exception-caught,
-        R0913, R0801
+        R0913, R0801, duplicate-code
 
 
 
@@ -627,3 +627,4 @@ redefining-builtins-modules=six.moves,past.builtins,future.builtins,builtins,io
 
 [MASTER]
 ignore-patterns=tests/test_mysql_question.py, tests/test_mysql_release.py
+disable=R0801

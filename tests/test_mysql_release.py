@@ -1,4 +1,6 @@
 # type: ignore[attr-defined]
+# pylint: disable=R0801
+
 """Test cases for the ReleaseRepository class in the app.storage.mysql.release module."""
 
 import unittest
@@ -11,7 +13,6 @@ from app.storage import repository
 from app.storage.mysql.release import ReleaseRepository
 
 
-# pylint: disable=R0801
 class TestReleaseRepository(unittest.TestCase):
     """Test cases for the ReleaseRepository class
     in the app.storage.mysql.release module."""
@@ -40,6 +41,7 @@ class TestReleaseRepository(unittest.TestCase):
         self.assertEqual(release_expected, release_resulted)
 
     def test_find_all_connection_error(self):
+        # pylint: disable=R0801
         """Test the call to the repository to get all releases
         and a connection error occurs"""
         # Arrange

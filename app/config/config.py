@@ -1,3 +1,8 @@
+# flake8: noqa W503
+# flake8: noqa E125
+# pylint: disable=R0916
+# type: ignore[arg-type]
+
 """This module is responsible for loading the
 configuration file and returning the configuration object."""
 
@@ -34,6 +39,10 @@ class MySQL:
         """Converts a dictionary to a MySQL object"""
         _cluster = obj.get("cluster")
         _schema = obj.get("schema")
+
+        if _cluster is None or _schema is None:
+            raise ValueError("Both 'cluster' and 'schema' must be provided")
+
         return MySQL(_cluster, _schema)
 
 
@@ -46,8 +55,10 @@ class Storage:
     @staticmethod
     def from_dict(obj: dict) -> "Storage":
         """Converts a dictionary to a Storage object"""
-        _mysql = MySQL.from_dict(obj.get("mysql"))
-        return Storage(_mysql)
+        _mysql = obj.get("mysql")
+        if _mysql is None:
+            raise ValueError("mysql must be provided")
+        return Storage(MySQL.from_dict(_mysql))
 
 
 @dataclass
@@ -64,12 +75,13 @@ class InsightService:
     @staticmethod
     def from_dict(obj: dict) -> "InsightService":
         """Converts a dictionary to a InsightService object"""
-        _url = str(obj.get("url"))
-        _api_client = str(obj.get("api_client"))
-        _user_name = str(obj.get("user_name"))
-        _read_timeout = int(obj.get("read_timeout"))
-        _retry_delay = int(obj.get("retry_delay"))
-        _retry_count = int(obj.get("retry_count"))
+        _url = str(obj.get("url")) if obj.get("url") else None
+        _api_client = str(obj.get("api_client")) if obj.get("api_client") else None
+        _user_name = str(obj.get("user_name")) if obj.get("user_name") else None
+        _read_timeout = int(obj.get("read_timeout")) if obj.get("read_timeout") else None
+        _retry_delay = int(obj.get("retry_delay")) if obj.get("retry_delay") else None
+        _retry_count = int(obj.get("retry_count")) if obj.get("retry_count") else None
+
         return InsightService(
             _url, _api_client, _user_name, _read_timeout, _retry_delay, _retry_count
         )
@@ -86,9 +98,14 @@ class Configuration:
     @staticmethod
     def from_dict(obj: dict) -> "Configuration":
         """Converts a dictionary to a Configuration object"""
-        _worker = Worker.from_dict(obj.get("worker"))
-        _storage = Storage.from_dict(obj.get("storage"))
-        _insight_service = InsightService.from_dict(obj.get("insight_service"))
+        _worker = Worker.from_dict(obj.get("worker")) if obj.get("worker") else None
+        _storage = Storage.from_dict(obj.get("storage")) if obj.get("storage") else None
+        _insight_service = InsightService.from_dict(
+            obj.get("insight_service")) if obj.get("insight_service") else None
+
+        if _worker is None or _storage is None or _insight_service is None:
+            raise ValueError("worker, storage and insight_service must be provided")
+
         return Configuration(_worker, _storage, _insight_service)
 
 
@@ -96,5 +113,9 @@ def load() -> Configuration:
     """Loads the configuration file and returns the configuration object"""
     config_reader = config.Config()
     configuration = json.loads(config_reader.read("configuration"))
+
+    if configuration == "":
+        raise ValueError("Configuration file is empty")
+
     app_config = Configuration.from_dict(configuration)
     return app_config

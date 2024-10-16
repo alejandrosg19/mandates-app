@@ -9,11 +9,11 @@ from melitk import logging as meli_logging
 from melitk import melipass
 from mysql import connector
 
-from app.application.analysis import AnalysisService
-from app.application.insight_domain import InsightDomainService
-from app.application.mandate import MandateService
-from app.application.question import QuestionService
-from app.application.release import ReleaseService
+import app.application.analysis as app_analysis
+import app.application.insight_domain as app_insight_domain
+import app.application.mandate as mandate
+import app.application.question as app_question
+import app.application.release as app_release
 from app.config import config
 from app.http import analysis, insight_domain, question, release, task
 from app.http.ping import ping
@@ -76,19 +76,19 @@ def create_app():
 
     # configure blueprints
     question_repository = QuestionRepository(mysql_connection)
-    question_service = QuestionService(question_repository)
+    question_service = app_question.Service(question_repository)
     question_bp = question.QuestionBlueprint(question_service=question_service)
 
     release_repository = ReleaseRepository(mysql_connection)
-    release_service = ReleaseService(release_repository)
+    release_service = app_release.Service(release_repository)
 
     analysis_repository = AnalysisRepository(mysql_connection)
-    analysis_service = AnalysisService(analysis_repository, release_repository)
+    analysis_service = app_analysis.Service(analysis_repository, release_repository)
 
     insight_domain_repository = InsightDomainRepository(mysql_connection)
-    insight_domain_service = InsightDomainService(insight_domain_repository)
+    insight_domain_service = app_insight_domain.Service(insight_domain_repository)
 
-    mandate_service = MandateService(
+    mandate_service = mandate.Service(
         ai_assistant,
         analysis_service,
         release_repository,

@@ -7,7 +7,7 @@ import typing
 from mysql import connector
 from typing_extensions import override
 
-from app.domain.release import Release
+import app.domain.release as domain
 from app.storage import repository
 from app.storage.release import AbstractReleaseRepository
 
@@ -20,7 +20,7 @@ class ReleaseRepository(AbstractReleaseRepository):
         self.connection = connection
 
     @override
-    def find_all(self) -> typing.List[Release]:
+    def find_all(self) -> typing.List[domain.Release]:
         cursor = None
         try:
             self.connection.connect()
@@ -36,7 +36,7 @@ class ReleaseRepository(AbstractReleaseRepository):
 
             all_rows = cursor.fetchall()
             releases = [
-                Release(
+                domain.Release(
                     id,
                     name,
                     brand,
@@ -56,7 +56,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 cursor.close()
 
     @override
-    def find_by_id(self, releases_id: int) -> Release:
+    def find_by_id(self, releases_id: int) -> domain.Release:
         cursor = None
         try:
             self.connection.connect()
@@ -76,7 +76,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                     f"could not find the release with id={releases_id}"
                 )
 
-            release = Release(
+            release = domain.Release(
                 releases_id=row[0],
                 name=row[1],
                 brand=row[2],
@@ -97,7 +97,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 cursor.close()
 
     @override
-    def add(self, release: Release) -> None:
+    def add(self, release: domain.Release) -> None:
         cursor = None
         try:
             self.connection.connect()
@@ -150,7 +150,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 cursor.close()
 
     @override
-    def update(self, releases_id: int, release: Release) -> None:
+    def update(self, releases_id: int, release: domain.Release) -> None:
         cursor = None
         try:
             self.connection.connect()

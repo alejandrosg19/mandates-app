@@ -1,3 +1,6 @@
+# type: ignore[no-untyped-def]
+# pylint: disable=R0801
+
 """Tests for the QuestionRepository class in the app.storage.mysql.question module"""
 
 import unittest
@@ -10,7 +13,6 @@ from app.storage import repository
 from app.storage.mysql.question import QuestionRepository
 
 
-# pylint: disable=R0801
 class TestQuestionRepository(unittest.TestCase):
     """Tests for the QuestionRepository class"""
 
@@ -56,6 +58,7 @@ class TestQuestionRepository(unittest.TestCase):
         self.assertEqual(question_expected, question_resulted)
 
     def test_find_all_connection_error(self):
+        # pylint: disable=R0801
         """Test the call to the repository to get all questions and
         raise an error when the connection is not established"""
         # Arrange

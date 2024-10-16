@@ -3,7 +3,7 @@
 
 import flask
 
-from app.application.analysis import AnalysisService
+import app.application.analysis as app_analysis
 from app.storage import repository
 
 
@@ -11,7 +11,7 @@ class AnalysisBlueprint:
     """Blueprint for analysis handlers"""
 
     def __init__(
-        self, analysis_service: AnalysisService, release_blueprint: flask.Blueprint
+        self, analysis_service: app_analysis.Service, release_blueprint: flask.Blueprint
     ):
         self.analysis_service = analysis_service
         self.release_blueprint = release_blueprint

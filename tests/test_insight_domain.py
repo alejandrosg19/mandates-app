@@ -1,9 +1,10 @@
+# type: ignore[no-untyped-def]
 """Test cases for InsightDomainService"""
 
 import unittest
 from unittest.mock import Mock
 
-from app.application.insight_domain import InsightDomainService
+from app.application import insight_domain
 from app.domain.insight_domain import InsightDomain
 
 
@@ -12,7 +13,7 @@ class TestInsigDomainService(unittest.TestCase):
 
     def setUp(self):
         self.repository_mock = Mock()
-        self.service_mock = InsightDomainService(self.repository_mock)
+        self.service_mock = insight_domain.Service(self.repository_mock)
 
     def test_get_all_domains(self):
         """Test the call to the repository to get all domains"""
