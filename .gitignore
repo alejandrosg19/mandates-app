@@ -90,3 +90,6 @@ ENV/
 
 # mandates file cache
 app/mandates/data
+
+# VSCode
+.vscode

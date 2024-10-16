@@ -1,0 +1,20 @@
+{
+    "worker": {
+        "queue": "test-queue",
+        "group": "test-worker-group"
+    },
+    "storage": {
+        "mysql": {
+            "cluster": "desaenv09",
+            "schema": "mandates"
+        }
+    },
+    "insight_service": {
+        "url": "http://insights-service.melisystems.com/v1",
+        "api_client": "app",
+        "user_name": "oaqramirez",
+        "read_timeout": 1000,
+        "retry_delay": 1000,
+        "retry_count": 2
+    }
+}
