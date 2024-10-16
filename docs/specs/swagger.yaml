@@ -1,0 +1,314 @@
+openapi: 3.0.1
+info:
+  title: bari-ai-mandates-app
+  description: Mandates service for analisis of changes of all brands
+  contact:
+    name: BARI-AI
+    url: https://mercadopago.com
+    email: emision-core-analytics@mercadolibre.com
+  version: 0.0.1
+externalDocs:
+  description: Mercado Pago BARI-AI internal project.
+  url: https://mercadopago.com
+servers:
+  - url: https://mercadopago.com/
+paths:
+  /mandates/questions:
+    post:
+      description: |
+        Creates a new question to be asked by the mandate analizer.
+      operationId: CreateQuestion
+      requestBody:
+        description: The question to create.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OperationsRequest"
+      responses:
+        "201":
+          description: no content.
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "EOF"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "could not predict status"
+                }
+      tags:
+        - "stream"
+  /stand-in/predict:
+    post:
+      operationId: Prediction
+      requestBody:
+        description: The message to consume.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PredictionRequest"
+      responses:
+        "200":
+          description: The status predicted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PredictionResponse"
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "EOF"
+                }
+        "422":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "unprocessable_entity",
+                    "message": "invalid value"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "could not predict status"
+                }
+      tags:
+        - "prediction"
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          description: represents the error code.
+        message:
+          type: string
+          description: represents the error message.
+    EntryMode:
+      type: string
+      enum:
+        - "chip"
+        - "magnetic_stripe"
+        - "contactless_chip"
+        - "credential_on_file"
+        - "manual"
+        - "chip_card_data_unreadable"
+        - "electronic_commerce"
+        - "unknown"
+      x-enum-values:
+        chip: 2
+        magnetic_stripe: 3
+        contactless_chip: 4
+        credential_on_file: 5
+        manual: 6
+        chip_card_data_unreadable: 7
+        electronic_commerce: 8
+        unknown: 9
+      x-enum-varname: intValue
+      description: represents the card entry mode.
+    Site:
+      type: string
+      description: represents the Meli site where the authorization came from.
+      enum:
+        - "MLB"
+    Amounts:
+      type: object
+      required:
+        - "transaction"
+      description: represents the amounts involved in authorization.
+      properties:
+        transaction:
+          type: object
+          required:
+            - "total"
+            - "decimal_digits"
+          description: represents the transaction amount.
+          properties:
+            total:
+              type: integer
+              format: int64
+              example: 9900
+              description: represents the total amount including the decimal part, for example, for amount 99.00 must have a value of 9900.
+            decimal_digits:
+              type: integer
+              format: int32
+              example: 2
+              description: represents the number of decimal digits implicit in the total amount.
+    CardNetwork:
+      type: string
+      enum:
+        - "visa"
+      description: represents the card network name the autorization came from.
+    PredictedStatus:
+      type: string
+      enum:
+        - "approved"
+        - "declined"
+      description: represents the predicted status for authorization.
+    OperationsRequest:
+      type: object
+      description: represents the message to consume from the transactor app operation stream.
+      required:
+        - "msg"
+      properties:
+        msg:
+          type: object
+          description: represents the message for contained in the stream.
+          required:
+            - "value"
+          properties:
+            value:
+              type: object
+              description: represents the authorization message.
+              required:
+                - "arrival_date"
+                - "operation"
+                - "operation_result"
+                - "card_network"
+                - "site"
+              properties:
+                arrival_date:
+                  type: string
+                  format: date-time
+                  description: represents the date and time when the authorization occurred.
+                operation:
+                  type: object
+                  description: represents the authorization request processed by transactor app.
+                  required:
+                    - "id"
+                    - "card"
+                    - "card_acceptor"
+                    - "installments"
+                    - "amounts"
+                    - "flags"
+                  properties:
+                    id:
+                      type: string
+                      example: 01a759f5-7bfd-49a7-8cd3-f473e0713985
+                      description: represents the authorization identifier.
+                    card:
+                      type: object
+                      description: represents the card information.
+                      required:
+                        - "number_id"
+                      properties:
+                        number_id:
+                          type: string
+                          example: "DEUYYWNMLAEGYBFBHVNGMLKS"
+                          description: represents the card identifier.
+                    card_acceptor:
+                      type: object
+                      description: represents the card acceptor (merchant) information.
+                      required:
+                        - "entry_mode"
+                      properties:
+                        entry_mode:
+                          $ref: "#/components/schemas/EntryMode"
+                    installments:
+                      type: object
+                      description: represents the information about installments (if applicable).
+                      required:
+                        - "quantity"
+                      properties:
+                        quantity:
+                          type: integer
+                          example: 1
+                          description: represents the number of installments.
+                    amounts:
+                      $ref: "#/components/schemas/Amounts"
+                    flags:
+                      type: array
+                      description: represents additional attributes of authorization such as flow and if it is a recurring payment authorization.
+                      items:
+                        type: string
+                        example: "recurring_payment"
+                operation_result:
+                  type: object
+                  description: represents the response processed by transactor app.
+                  required:
+                    - "status"
+                  properties:
+                    status:
+                      type: string
+                      example: "approved"
+                      description: represents the status for the authorization sent to card network.
+                card_network:
+                  type: string
+                  example: "visa"
+                  description: represents the card network name where the autorization response will be sent.
+                site:
+                  $ref: "#/components/schemas/Site"
+    PredictionRequest:
+      type: object
+      required:
+        - "operation_id"
+        - "card_number_id"
+        - "arrival_date"
+        - "amounts"
+        - "card_network"
+        - "site"
+        - "entry_mode"
+        - "is_installment"
+        - "is_recurrent_payment"
+      properties:
+        operation_id:
+          type: string
+          example: 01a759f5-7bfd-49a7-8cd3-f473e0713985
+          description: represents the authorization identifier.
+        card_number_id:
+          type: string
+        arrival_date:
+          type: string
+          format: date-time
+        amounts:
+          $ref: "#/components/schemas/Amounts"
+        card_network:
+          $ref: "#/components/schemas/CardNetwork"
+        site:
+          $ref: "#/components/schemas/Site"
+        entry_mode:
+          $ref: "#/components/schemas/EntryMode"
+        is_installment:
+          type: boolean
+        is_recurrent_payment:
+          type: boolean
+    PredictionResponse:
+      type: object
+      required:
+        - "status"
+      properties:
+        status:
+          $ref: "#/components/schemas/PredictedStatus"
+
+x-original-swagger-version: "2.0"

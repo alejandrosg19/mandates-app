@@ -1,23 +1,118 @@
+# type: ignore[attr-defined]
 """Flask app creation."""
 
-from app.mandates import mandates_app
+import logging
+import os
+
 from flask import Flask
-from app.ping import ping
+from melitk import logging as meli_logging
+from melitk import melipass
+from mysql import connector
 
-# Active endpoints noted as following:
-# (url_prefix, blueprint_object)
-ACTIVE_ENDPOINTS = (("/", ping), ("/mandates", mandates_app))
+import app.application.analysis as app_analysis
+import app.application.insight_domain as app_insight_domain
+import app.application.mandate as mandate
+import app.application.question as app_question
+import app.application.release as app_release
+from app.config import config
+from app.http import analysis, insight_domain, question, release, task
+from app.http.ping import ping
+from app.infra import assistants
+from app.storage.mysql.analysis import AnalysisRepository
+from app.storage.mysql.insight_domain import InsightDomainRepository
+from app.storage.mysql.question import QuestionRepository
+from app.storage.mysql.release import ReleaseRepository
+
+logger = meli_logging.getLogger(__name__)
 
 
+def _create_mysql_connection(
+    mysql_config: config.MySQL,
+) -> connector.MySQLConnection:
+    """Establishes a new connection to a MySQL database"""
+    cluster = mysql_config.cluster.upper()
+    schema = mysql_config.schema.upper()
+    db_endpoint_env = f"DB_MYSQL_{cluster}_{schema}_{schema}_ENDPOINT"
+    db_endpoint = os.getenv(db_endpoint_env, default="localhost:3306")
+    db_user_env = f"DB_MYSQL_{cluster}_{schema}_{schema}_WPROD_USER"
+    db_user = os.getenv(db_user_env, default="root")
+    db_pass_env = f"DB_MYSQL_{cluster}_{schema}_{schema}_WPROD"
+    db_pass = melipass.get_env(db_pass_env, default="toor")
+
+    db_host, db_port = db_endpoint.split(":")
+    connection = connector.MySQLConnection(
+        host=db_host,
+        port=int(db_port),
+        user=db_user,
+        password=db_pass,
+        database=mysql_config.schema,
+    )
+
+    return connection
+
+
+# pylint: disable=R0914
 def create_app():
     """Create Flask app."""
     app = Flask(__name__)
 
+    app.logger.addHandler(meli_logging.handler)
+    app.logger.setLevel(logging.INFO)
+
     # accepts both /endpoint and /endpoint/ as valid URLs
     app.url_map.strict_slashes = False
+    # load app configurations
+    configuration = config.load()
 
-    # register each active blueprint
-    for url, blueprint in ACTIVE_ENDPOINTS:
-        app.register_blueprint(blueprint, url_prefix=url)
+    # create mysql connection
+    mysql_connection = _create_mysql_connection(configuration.storage.mysql)
+
+    # create AI assistant
+    ai_assistant = assistants.AIAssistant(
+        base_url=configuration.insight_service.url,
+        api_client=configuration.insight_service.api_client,
+        user_name=configuration.insight_service.user_name,
+    )
+
+    # configure blueprints
+    question_repository = QuestionRepository(mysql_connection)
+    question_service = app_question.Service(question_repository)
+    question_bp = question.QuestionBlueprint(question_service=question_service)
+
+    release_repository = ReleaseRepository(mysql_connection)
+    release_service = app_release.Service(release_repository)
+
+    analysis_repository = AnalysisRepository(mysql_connection)
+    analysis_service = app_analysis.Service(analysis_repository, release_repository)
+
+    insight_domain_repository = InsightDomainRepository(mysql_connection)
+    insight_domain_service = app_insight_domain.Service(insight_domain_repository)
+
+    mandate_service = mandate.Service(
+        ai_assistant,
+        analysis_service,
+        release_repository,
+        insight_domain_repository,
+        question_repository,
+    )
+
+    release_bp = release.ReleaseBlueprint(
+        release_service, mandate_service, configuration.worker
+    )
+
+    insight_dom_bp = insight_domain.InsightDomainBlueprint(
+        insight_domain_service, release_bp.blueprint
+    )
+    analysis_bp = analysis.AnalysisBlueprint(analysis_service, release_bp.blueprint)
+
+    task_bp = task.TaskBlueprint(configuration.worker, mandate_service)
+
+    # Active endpoints:
+    app.register_blueprint(ping, url_prefix="/")
+    app.register_blueprint(release_bp.blueprint, url_prefix="/mandates/releases")
+    app.register_blueprint(insight_dom_bp.blueprint)
+    app.register_blueprint(analysis_bp.blueprint)
+    app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")
+    app.register_blueprint(task_bp.blueprint)
 
     return app

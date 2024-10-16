@@ -1,16 +1,16 @@
+# pylint: disable=wrong-import-position
+# type: ignore[attr-defined]
 """Run flask app."""
 
-# pylint: disable=wrong-import-position
-
+from . import create_app
 import os
-
 import newrelic.agent
 
 # Initialize newrelic agent before importing anything else
-# The newrelic config file is hardcoded because we can't import nothing before this :-(
-newrelic.agent.initialize("{}/newrelic.ini".format(os.getcwd()))
+# The newrelic config file is hardcoded because we can't import nothing
+# before this :-(
+newrelic.agent.initialize(f"{os.getcwd()}/newrelic.ini")
 
-from . import create_app
 
 app = create_app()
 
