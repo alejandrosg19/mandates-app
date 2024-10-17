@@ -23,7 +23,7 @@ class TestAnalysisRepository(unittest.TestCase):
         self.repository = AnalysisRepository(self.connection_mock)
 
     def test_find_all_by_releases_id_success(self):
-        """Test the call to the repository to get all analysis by release id"""
+        """Test the call to the repository to get all analysis by releases id"""
         # Arrange
         analysis_expected = [
             Analysis(
@@ -59,10 +59,10 @@ class TestAnalysisRepository(unittest.TestCase):
             self.repository.find_all_by_releases_id(1)
 
         # Assert
-        self.assertEqual(str(context.exception), "could not fetch analysis")
+        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_find_by_id_and_releases_id_success(self):
-        """Test the call to the repository to get a analysis by id and release id
+        """Test the call to the repository to get a analysis by id and releases id
         and check if the cursor was called"""
         # Arrange
         analysis_expected = Analysis(
@@ -94,7 +94,7 @@ class TestAnalysisRepository(unittest.TestCase):
 
     def test_find_by_id_and_releases_id_no_connection(self):
         """Test the call to the repository to get a analysis by id and
-        release id and raise an error when the connection is not established"""
+        releases id and raise an error when the connection is not established"""
         # Arrange
         self.connection_mock.is_connected.return_value = False
         self.connection_mock.cursor.close.return_value = Mock()

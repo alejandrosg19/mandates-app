@@ -1,4 +1,4 @@
-# pylint: disable=W0703
+# pylint: disable=W0703, C0103, W0622
 # type: ignore[no-untyped-def]
 # type: ignore[name-defined]
 
@@ -7,6 +7,7 @@
 import threading
 import uuid
 from http import HTTPStatus
+from melitk import logging
 
 import flask
 from melitk.workqueues import WQWorker, new_workqueue_worker
@@ -14,6 +15,7 @@ from melitk.workqueues import WQWorker, new_workqueue_worker
 from app.application import mandate
 from app.config import config
 
+logger = logging.getLogger(__name__)
 
 class TaskBlueprint:
     """Blueprint for analysis handlers"""
@@ -34,8 +36,8 @@ class TaskBlueprint:
         """Generate the analisis of mandates"""
         worker: WQWorker = new_workqueue_worker(self.worker_config.group)
         try:
-            analysis_id = str(uuid.uuid4())
-            self.mandate_service.analyze(analysis_id, releases_id)
+            id = str(uuid.uuid4())
+            self.mandate_service.analyze(id, releases_id)
             worker.send_success_task_result(task_token)
         except Exception as generic_error:
             worker.send_error_task_result(task_token, str(generic_error))

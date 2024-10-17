@@ -35,6 +35,10 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
             cursor.execute(query)
 
             all_rows = cursor.fetchall()
+
+            if not all_rows:
+                return []
+
             insight_domains = [
                 domain.InsightDomain(
                     id,
@@ -47,7 +51,10 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 for id, releases_id, name, created_at, updated_at, deleted_at in all_rows
             ]
             return insight_domains
-        except connector.Error as mysql_error:
+
+        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
+            raise error_to_raise
+        except Exception as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch insight domains"
             ) from mysql_error
@@ -71,6 +78,9 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
             cursor.execute(query, (releases_id,))
 
             all_rows = cursor.fetchall()
+            if not all_rows:
+                return []
+
             insight_domains = [
                 domain.InsightDomain(
                     id,
@@ -92,7 +102,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 cursor.close()
 
     @override
-    def add(self, insight_domain: domain.InsightDomain) -> None:
+    def add(self, insight_domain: domain.InsightDomain) -> int:
         cursor = None
         try:
             self.connection.connect()
@@ -111,6 +121,8 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 ),
             )
             self.connection.commit()
+
+            return cursor.lastrowid
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(

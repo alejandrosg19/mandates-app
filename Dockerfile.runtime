@@ -1,1 +1,2 @@
 FROM hub.furycloud.io/mercadolibre/distroless-python:3.11-mini
+ENV LD_LIBRARY_PATH=/usr/lib:/app/libraries

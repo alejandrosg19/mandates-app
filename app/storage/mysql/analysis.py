@@ -1,4 +1,6 @@
 # type: ignore[attr-defined]
+# pylint: disable=C0103, W0622
+
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
@@ -28,7 +30,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
         try:
             self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError()
+                raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, status, results, created_at, updated_at, deleted_at
@@ -38,11 +40,11 @@ class AnalysisRepository(AbstractAnalysisRepository):
             all_rows = cursor.fetchall()
 
             if not all_rows:
-                raise repository.NotFoundError(f"No analysis found for releases_id: {releases_id}")
+                return []
 
             analysis = [
                 domain.Analysis(
-                    analysis_id,
+                    id,
                     releases_id,
                     status,
                     results,
@@ -50,9 +52,12 @@ class AnalysisRepository(AbstractAnalysisRepository):
                     updated_at,
                     deleted_at,
                 )
-                for analysis_id, releases_id, status, results, created_at, updated_at, deleted_at in all_rows
+                for id, releases_id, status, results, created_at, updated_at, deleted_at in all_rows
             ]
             return analysis
+
+        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
+            raise error_to_raise
         except Exception as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch analysis"
@@ -63,7 +68,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
 
     @override
     def find_by_id_and_releases_id(
-        self, analysis_id: str, releases_id: int
+        self, id: str, releases_id: int
     ) -> domain.Analysis:
         cursor = None
         try:
@@ -76,14 +81,14 @@ class AnalysisRepository(AbstractAnalysisRepository):
                         FROM analysis
                         WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
 
-            cursor.execute(query, (analysis_id, releases_id))
+            cursor.execute(query, (id, releases_id))
 
             row = cursor.fetchone()
             if row is None:
                 raise repository.NotFoundError("analysis not found")
 
             return domain.Analysis(
-                analysis_id=row[0],
+                id=row[0],
                 releases_id=row[1],
                 status=row[2],
                 results=row[3],
@@ -117,7 +122,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
             cursor.execute(
                 query,
                 (
-                    analysis.analysis_id,
+                    analysis.id,
                     analysis.releases_id,
                     analysis.status,
                     json.dumps(analysis.results),
@@ -135,7 +140,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 cursor.close()
 
     @override
-    def remove(self, analysis_id: str, releases_id: int) -> None:
+    def remove(self, id: str, releases_id: int) -> None:
         cursor = None
         try:
             self.connection.connect()
@@ -147,18 +152,18 @@ class AnalysisRepository(AbstractAnalysisRepository):
                           SET deleted_at=%s
                         WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
-            cursor.execute(query, (now, analysis_id, releases_id))
+            cursor.execute(query, (now, id, releases_id))
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
-                    f"no analisis analysis with id={analysis_id} "
+                    f"no analisis analysis with id={id} "
                     f"and releases_id={releases_id} was found"
                 )
 
             self.connection.commit()
 
-        except repository.NotFoundError:
-            raise
-        except connector.Error as mysql_error:
+        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
+            raise error_to_raise
+        except Exception as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not remove analysis"
@@ -168,7 +173,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 cursor.close()
 
     @override
-    def update(self, analysis_id: str, releases_id: int, analysis: domain.Analysis) -> None:
+    def update(self, id: str, releases_id: int, analysis: domain.Analysis) -> None:
         cursor = None
         try:
             self.connection.connect()
@@ -190,14 +195,14 @@ class AnalysisRepository(AbstractAnalysisRepository):
                     analysis.status,
                     results,
                     now,
-                    analysis_id,
+                    id,
                     releases_id,
                 ),
             )
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
                     f"no analisis analysis with "
-                    f"id={analysis_id} and releases_id={releases_id} was found"
+                    f"id={id} and releases_id={releases_id} was found"
                 )
 
             self.connection.commit()

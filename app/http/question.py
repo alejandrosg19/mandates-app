@@ -1,4 +1,5 @@
 # type: ignore[no-untyped-def]
+# pylint: disable=C0103, W0622
 """This module contains the blueprint for the question handlers"""
 
 from flask import Blueprint, request
@@ -23,23 +24,48 @@ class QuestionBlueprint:
         @self.blueprint.route("/", methods=["GET"])
         def list_all():
             """Lists all questions."""
-            questions = self.question_service.get_all_questions()
+            try:
+                questions = self.question_service.get_all_questions()
+            except repository.RepositoryError:
+                return "", 500
+
             return questions, 200
 
         @self.blueprint.route("/", methods=["POST"])
         def create():
             """Create endpoint, used to create a new question."""
             data = request.json
-            self.question_service.create_question(
-                data["name"], data["question"], data["prompt"], data["yes_or_no"]
-            )
-            return "", 201
+            try:
+                new_question_id = self.question_service.create_question(
+                    data["name"], data["question"], data["prompt"], data["yes_or_no"])
+            except repository.RepositoryError:
+                return "", 500
 
-        @self.blueprint.route("/<question_id>", methods=["DELETE"])
-        def remove(question_id: int):
+            return str(new_question_id), 201
+
+        @self.blueprint.route("/<id>", methods=["PUT"])
+        def update(id: int):
+            """Create endpoint, used to create a new question."""
+            data = request.json
+            try:
+                self.question_service.update_question(
+                    id,
+                    data["name"],
+                    data["question"],
+                    data["prompt"],
+                    data["yes_or_no"])
+            except repository.NotFoundError:
+                return "", 404
+            except repository.RepositoryError:
+                return "", 500
+
+            return "", 200
+
+        @self.blueprint.route("/<id>", methods=["DELETE"])
+        def remove(id: int):
             """Remove endpoint, used to remove a question."""
             try:
-                self.question_service.delete_question(question_id)
+                self.question_service.delete_question(id)
             except repository.NotFoundError:
                 return "", 404
             except repository.RepositoryError:

@@ -1,5 +1,5 @@
 # type: ignore[no-untyped-def]
-# pylint: disable=W0703
+# pylint: disable=W0703, W0622, C0103
 """Release handlers"""
 
 import flask
@@ -10,7 +10,7 @@ from melitk.workqueues import (
 )
 
 import app.application.mandate as mandate
-import app.application.release as app_release
+import app.application.release as app_releases
 from app.config import config
 from app.storage import repository
 
@@ -20,15 +20,15 @@ class ReleaseBlueprint:
 
     def __init__(
         self,
-        release_service: app_release.Service,
+        releases_service: app_releases.Service,
         mandate_service: mandate.Service,
         worker_config: config.Worker,
     ):
-        self.release_service = release_service
+        self.releases_service = releases_service
         self.mandate_service = mandate_service
         self.worker_config = worker_config
         # Crear el Blueprint
-        self.blueprint = flask.Blueprint("release", __name__)
+        self.blueprint = flask.Blueprint("releases", __name__)
         # Llamar al método para registrar las rutas
         self.register_routes()
 
@@ -38,20 +38,28 @@ class ReleaseBlueprint:
         @self.blueprint.route("/", methods=["GET"])
         def list_all_releases():
             """Lists all releases."""
-            releases = self.release_service.get_all_releases()
+            try:
+                releases = self.releases_service.get_all_releases()
+            except repository.RepositoryError:
+                return "", 500
+
             return releases, 200
 
         @self.blueprint.route("/", methods=["POST"])
-        def create_release():
-            """Create endpoint, used to create a new release."""
+        def create_releases():
+            """Create endpoint, used to create a new releases."""
             data = flask.request.json
-            self.release_service.create_release(data["name"], data["brand"])
-            return "", 201
+            try:
+                new_release_id = self.releases_service.create_releases(data["name"], data["brand"])
+            except repository.RepositoryError:
+                return "", 500
+
+            return str(new_release_id), 201
 
         @self.blueprint.route("/<int:releases_id>/analyze", methods=["POST"])
-        def analyze_release(releases_id: int):
+        def analyze_releases(releases_id: int):
             """Analyze endpoint, used to initiate an analisis for all docs
-            containing the entire release"""
+            containing the entire releases"""
             try:
                 producer: WQStandardProducer = new_workqueue_standard_producer(
                     self.worker_config.queue
@@ -75,17 +83,17 @@ class ReleaseBlueprint:
                     flask.jsonify(
                         {
                             "code": "internal_server_error",
-                            "message": """is not possible to analyze the release mandates at this moment""",
+                            "message": """is not possible to analyze the releases mandates at this moment""",
                         }
                     ),
                     500,
                 )
 
-        @self.blueprint.route("/<int:releases_id>", methods=["DELETE"])
-        def remove_release(releases_id: int):
-            """Remove endpoint, used to remove a release."""
+        @self.blueprint.route("/<int:id>", methods=["DELETE"])
+        def remove_releases(id: int):
+            """Remove endpoint, used to remove a releases."""
             try:
-                self.release_service.delete_release(releases_id)
+                self.releases_service.delete_releases(id)
             except repository.NotFoundError:
                 return "", 404
             except repository.RepositoryError:

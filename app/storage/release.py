@@ -1,5 +1,5 @@
 # type: ignore[attr-defined]
-"""This module defines the abstract class for the release repository"""
+"""This module defines the abstract class for the releases repository"""
 
 import typing
 from abc import ABC, abstractmethod
@@ -16,10 +16,10 @@ class AbstractReleaseRepository(ABC):
 
     @abstractmethod
     def find_by_id(self, releases_id: int) -> domain.Release:
-        """Finds a release wuth the given id in the repository"""
+        """Finds a releases wuth the given id in the repository"""
 
     @abstractmethod
-    def add(self, release: domain.Release) -> None:
+    def add(self, releases: domain.Release) -> None:
         """Adds a questions into the repository"""
 
     @abstractmethod
@@ -27,5 +27,5 @@ class AbstractReleaseRepository(ABC):
         """Removes a question into the repository"""
 
     @abstractmethod
-    def update(self, releases_id: int, release: domain.Release) -> None:
+    def update(self, releases_id: int, releases: domain.Release) -> None:
         """Updates a question into the repository"""

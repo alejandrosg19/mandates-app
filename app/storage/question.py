@@ -1,3 +1,4 @@
+# pylint: disable=C0103, W0622
 """This module defines the abstract class for the question repository"""
 
 import typing
@@ -14,13 +15,13 @@ class AbstractQuestionRepository(ABC):
         """Finds all questions in the repository"""
 
     @abstractmethod
-    def add(self, question: Question) -> None:
+    def add(self, question: Question) -> int:
         """Adds a questions into the repository"""
 
     @abstractmethod
-    def remove(self, question_id: int) -> None:
+    def remove(self, id: int) -> None:
         """Removes a question into the repository"""
 
     @abstractmethod
-    def update(self, question_id: int, question: Question) -> None:
+    def update(self, id: int, question: Question) -> None:
         """Updates a question into the repository"""

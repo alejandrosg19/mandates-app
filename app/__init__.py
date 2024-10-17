@@ -1,19 +1,25 @@
 # type: ignore[attr-defined]
+# pylint: disable=W0703
 """Flask app creation."""
 
 import logging
 import os
+import base64
+import json
 
 from flask import Flask
 from melitk import logging as meli_logging
 from melitk import melipass
+from melitk.secrets import SecretClient
 from mysql import connector
-
+from google.oauth2 import service_account
+from googleapiclient import discovery
 import app.application.analysis as app_analysis
 import app.application.insight_domain as app_insight_domain
 import app.application.mandate as mandate
 import app.application.question as app_question
-import app.application.release as app_release
+import app.application.release as app_releases
+
 from app.config import config
 from app.http import analysis, insight_domain, question, release, task
 from app.http.ping import ping
@@ -61,6 +67,7 @@ def create_app():
 
     # accepts both /endpoint and /endpoint/ as valid URLs
     app.url_map.strict_slashes = False
+
     # load app configurations
     configuration = config.load()
 
@@ -72,6 +79,9 @@ def create_app():
         base_url=configuration.insight_service.url,
         api_client=configuration.insight_service.api_client,
         user_name=configuration.insight_service.user_name,
+        retry_delay=configuration.insight_service.retry_delay,
+        retry_count=configuration.insight_service.retry_count,
+        read_timeout=configuration.insight_service.read_timeout,
     )
 
     # configure blueprints
@@ -79,37 +89,48 @@ def create_app():
     question_service = app_question.Service(question_repository)
     question_bp = question.QuestionBlueprint(question_service=question_service)
 
-    release_repository = ReleaseRepository(mysql_connection)
-    release_service = app_release.Service(release_repository)
+    releases_repository = ReleaseRepository(mysql_connection)
+    releases_service = app_releases.Service(releases_repository)
 
     analysis_repository = AnalysisRepository(mysql_connection)
-    analysis_service = app_analysis.Service(analysis_repository, release_repository)
+    analysis_service = app_analysis.Service(analysis_repository, releases_repository)
 
     insight_domain_repository = InsightDomainRepository(mysql_connection)
     insight_domain_service = app_insight_domain.Service(insight_domain_repository)
 
+    try:
+        secret_client = SecretClient()
+        credentials_secret = secret_client.get_secret("GCP_CREDENTIALS")
+        creds = service_account.Credentials.from_service_account_info(
+            json.loads(base64.b64decode(credentials_secret)))
+        drive_client = discovery.build('drive', 'v3', credentials=creds)
+    except Exception as secret_error:
+        logger.error(f"Error getting secret: {secret_error}")
+        drive_client = None
+
     mandate_service = mandate.Service(
         ai_assistant,
         analysis_service,
-        release_repository,
+        releases_repository,
         insight_domain_repository,
         question_repository,
+        drive_client
     )
 
-    release_bp = release.ReleaseBlueprint(
-        release_service, mandate_service, configuration.worker
+    releases_bp = release.ReleaseBlueprint(
+        releases_service, mandate_service, configuration.worker
     )
 
     insight_dom_bp = insight_domain.InsightDomainBlueprint(
-        insight_domain_service, release_bp.blueprint
+        insight_domain_service, releases_bp.blueprint
     )
-    analysis_bp = analysis.AnalysisBlueprint(analysis_service, release_bp.blueprint)
+    analysis_bp = analysis.AnalysisBlueprint(analysis_service, releases_bp.blueprint)
 
     task_bp = task.TaskBlueprint(configuration.worker, mandate_service)
 
     # Active endpoints:
     app.register_blueprint(ping, url_prefix="/")
-    app.register_blueprint(release_bp.blueprint, url_prefix="/mandates/releases")
+    app.register_blueprint(releases_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(insight_dom_bp.blueprint)
     app.register_blueprint(analysis_bp.blueprint)
     app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")

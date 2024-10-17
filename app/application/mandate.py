@@ -5,17 +5,14 @@
 
 import typing
 
-from melitk import logging
-
 from app.application import analysis
 from app.domain.insight_domain import InsightDomain
 from app.domain.question import Question
+from app.domain.release import Release
 from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
 from app.storage.release import AbstractReleaseRepository
-
-logger = logging.getLogger(__name__)
 
 
 class MandateAnalisisError(assistants.AIAssistantError):
@@ -55,12 +52,14 @@ class Service:
         releases_repository: AbstractReleaseRepository,
         domain_repository: AbstractInsightDomainRepository,
         question_repository: AbstractQuestionRepository,
+        drive_client,
     ) -> None:
         self.assistant = assistant
         self.releases_repository = releases_repository
         self.analysis_service = analysis_service
         self.domain_repository = domain_repository
         self.question_repository = question_repository
+        self.drive_client = drive_client
 
     def chat_with_prompt(
         self, conversation_id: str, question: str, additional_prompt: str
@@ -90,11 +89,11 @@ class Service:
         domain_info = self.assistant.get_domain_info(domain_name)
         source = domain_info["sources"][0]
         extra_data = source["extra_data"][0]
-        file_name = extra_data["name"]
-        file_url = extra_data["url"]
+        file_name = extra_data["doc_name"]
+        file_id = extra_data["doc_id"]
         return {
             "name": file_name,
-            "url": file_url,
+            "file_id": file_id,
         }
 
     def ask_question(
@@ -125,7 +124,7 @@ class Service:
 
     def _analize(
         self,
-        release: str,
+        releases: Release,
         domains: typing.List[InsightDomain],
         questions: typing.List[Question],
     ):
@@ -149,29 +148,27 @@ class Service:
                 )
 
                 for question in questions:
-                    # if question.get("deleteMessages", False):
-                    #    self.assistant.delete_messages(conversation_id)
                     domain_result[question.name] = self.ask_question(
                         conversation_id,
                         question.question,
                         question.prompt,
                         question.yes_or_no,
                     )
-                    # task.value["progress"] += progressPerQuestion
-                    # self.dbClient.update(task)
 
                 file_info = self.get_domain_file(domain.name)
-                brand = "visa"
-                if domain.name.startswith("mastercard"):
+                brand = releases.brand
+                if domain.name.startswith("mastercard") or domain.name.startswith("m"):
                     brand = "mastercard"
 
+                content = self.read_file_from_drive(file_info["file_id"]).split("\n")
+
                 domain_result["brand"] = brand
-                domain_result["file_name"] = file_info["name"]
-                domain_result["file_url"] = file_info["url"]
+                domain_result["file_name"] = content[0].replace('Title: ', '')
+                domain_result["file_url"] = content[1].replace('url: ', '')
                 domain_result["assistant_url"] = (
                     f"https://generative-ai.adminml.com/web-chat?domain={domain.name}"
                 )
-                domain_result["date"] = release
+                domain_result["date"] = releases.name
 
                 data.append(domain_result)
             except assistants.AIAssistantError as assistant_error:
@@ -181,14 +178,14 @@ class Service:
         return data
 
     def analyze(self, analyze_id: str, releases_id: int) -> None:
-        """Analizes all mandates related to the given release"""
-        release = self.releases_repository.find_by_id(releases_id)
+        """Analizes all mandates related to the given releases"""
+        releases = self.releases_repository.find_by_id(releases_id)
         domains = self.domain_repository.find_all_by_releases_id(releases_id)
         questions = self.question_repository.find_all()
         empty_list: typing.List[typing.Dict[str, str]] = []
         self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
         try:
-            result = self._analize(release.name, domains, questions)
+            result = self._analize(releases, domains, questions)
             self.analysis_service.update_analysis(
                 analyze_id, releases_id, "finished", result
             )
@@ -197,3 +194,8 @@ class Service:
                 analyze_id, releases_id, "failed", empty_list
             )
             raise thrown_exception
+
+    def read_file_from_drive(self, file_id: str) -> str:
+        """Reads a file from the drive"""
+        contents = self.drive_client.files().get_media(fileId=file_id).execute()
+        return contents.decode()

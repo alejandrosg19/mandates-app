@@ -98,6 +98,7 @@ class TestQuestionRepository(unittest.TestCase):
             None,
         )
         self.connection_mock.is_connected.return_value = True
+        self.cursor_mock.lastrowid = 1
 
         # Act
         self.repository_mock.add(question)

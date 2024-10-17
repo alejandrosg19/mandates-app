@@ -68,7 +68,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         self.assertEqual(str(context.exception), "could not fetch insight domains")
 
     def test_find_all_by_releases_id_success(self):
-        """Test the call to the repository to get all insight domains by release id"""
+        """Test the call to the repository to get all insight domains by releases id"""
         # Arrange
         insight_domain_expected = [
             InsightDomain(
@@ -87,7 +87,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         self.assertEqual(insight_domain_expected, insight_domain_resulted)
 
     def test_find_all_by_releases_id_connection_error(self):
-        """Test the call to the repository to get all insight domains by release id and
+        """Test the call to the repository to get all insight domains by releases id and
         raise an error when the connection is not established"""
         # Arrange
         self.connection_mock.is_connected.return_value = False
@@ -99,7 +99,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         self.assertEqual(str(context.exception), "Database connection error")
 
     def test_find_all_by_releases_id_error(self):
-        """Test the call to the repository to get all insight domains by release id and
+        """Test the call to the repository to get all insight domains by releases id and
         raise an error occurs"""
         # Arrange
         self.connection_mock.is_connected.return_value = True
