@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.5] - 2024-10-31
+
 ### Changed
 
 - Add changes to the analysis endpoint. [`BARI-15093`](https://mercadolibre.atlassian.net/browse/BARI-15093) 
