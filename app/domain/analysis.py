@@ -1,4 +1,4 @@
-# pylint: disable=R0902
+# pylint: disable=R0902, C0103, W0622
 # type: ignore[arg-type]
 """Analysis domain module."""
 
@@ -13,7 +13,7 @@ from typing import Optional
 class Analysis:
     """This class represents a Analysis object"""
 
-    analysis_id: str
+    id: str
     releases_id: int
     status: str
     results: typing.List[dict]
@@ -32,7 +32,7 @@ class Analysis:
 
         releases = obj.get("releases_id")
 
-        _analysis_id = str(obj.get("analysis_id"))
+        _id = str(obj.get("id"))
         _releases_id = releases if releases is not None else 0
         _status = str(obj.get("status"))
         _created_at: Optional[datetime] = (
@@ -51,7 +51,7 @@ class Analysis:
             else None
         )
         return Analysis(
-            _analysis_id,
+            _id,
             _releases_id,
             _status,
             _results,
@@ -64,7 +64,7 @@ class Analysis:
 class AnalysisExtended:
     """This class represents a AnalysisExtended object"""
     def __init__(self, analysis: Analysis, releases_date: datetime, brand: str):
-        self.analysis_id = analysis.analysis_id
+        self.id = analysis.id
         self.releases_id = analysis.releases_id
         self.status = analysis.status
         self.results = json.loads(analysis.results)
@@ -77,10 +77,10 @@ class AnalysisExtended:
     def to_dict(self) -> typing.Dict[str, typing.Any]:
         """Converts a AnalysisExtended object to a dictionary"""
         return {
-            "analysis_id": self.analysis_id,
+            "id": self.id,
             "releases_id": self.releases_id,
             "status": self.status,
-            "results": self.results,
+            "result": self.results,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
             "deleted_at": self.deleted_at,

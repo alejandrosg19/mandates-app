@@ -16,7 +16,8 @@ def ai_assistant():
         mock_rest_client = unittest.mock.MagicMock()
         mock_new_restclient.return_value = mock_rest_client
         ai_assistant_instance = AIAssistant(
-            base_url="http://test-url", user_name="test_user", api_client="test_client"
+            base_url="http://test-url", user_name="test_user", api_client="test_client",
+            retry_delay=1, retry_count=3, read_timeout=10
         )
         yield ai_assistant_instance, mock_rest_client
 

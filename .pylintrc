@@ -626,5 +626,5 @@ init-import=no
 redefining-builtins-modules=six.moves,past.builtins,future.builtins,builtins,io
 
 [MASTER]
-ignore-patterns=tests/test_mysql_question.py, tests/test_mysql_release.py
+ignore-patterns=tests/test_mysql_question.py, tests/test_mysql_releases.py
 disable=R0801

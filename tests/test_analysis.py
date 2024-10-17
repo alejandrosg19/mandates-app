@@ -15,9 +15,9 @@ class TestAnalysisService(unittest.TestCase):
 
     def setUp(self):
         self.mock_repository = Mock()
-        self.mock_repository_release = Mock()
+        self.mock_repository_releases = Mock()
         self.service = app_analysis.Service(
-            self.mock_repository, self.mock_repository_release
+            self.mock_repository, self.mock_repository_releases
         )
 
     def test_get_all_analysis(self):
@@ -26,7 +26,7 @@ class TestAnalysisService(unittest.TestCase):
 
         mock_analysis = [
             Analysis(
-                analysis_id="id_1",
+                id="id_1",
                 releases_id=1,
                 status="active",
                 results='[{"key": "value", "key2": "value2"}]',
@@ -35,7 +35,7 @@ class TestAnalysisService(unittest.TestCase):
                 deleted_at=None,
             ),
             Analysis(
-                analysis_id="id_2",
+                id="id_2",
                 releases_id=1,
                 status="active",
                 results='[{"key": "value", "key2": "value2"}]',
@@ -44,7 +44,7 @@ class TestAnalysisService(unittest.TestCase):
                 deleted_at=None,
             ),
             Analysis(
-                analysis_id="id_3",
+                id="id_3",
                 releases_id=1,
                 status="active",
                 results='[{"key": "value", "key2": "value2"}]',
@@ -54,8 +54,8 @@ class TestAnalysisService(unittest.TestCase):
             ),
         ]
         mock_releases = Release(
-            releases_id=1,
-            name="release_1",
+            id=1,
+            name="releases_1",
             brand="mastercard",
             created_at=datetime(2024, 1, 1),
             updated_at=datetime(2024, 1, 1),
@@ -65,7 +65,7 @@ class TestAnalysisService(unittest.TestCase):
         expected_analysis = [
             AnalysisExtended(
                 Analysis(
-                    analysis_id="id_1",
+                    id="id_1",
                     releases_id=1,
                     status="active",
                     results='[{"key": "value", "key2": "value2"}]',
@@ -78,7 +78,7 @@ class TestAnalysisService(unittest.TestCase):
             ),
             AnalysisExtended(
                 Analysis(
-                    analysis_id="id_2",
+                    id="id_2",
                     releases_id=1,
                     status="active",
                     results='[{"key": "value", "key2": "value2"}]',
@@ -91,7 +91,7 @@ class TestAnalysisService(unittest.TestCase):
             ),
             AnalysisExtended(
                 Analysis(
-                    analysis_id="id_3",
+                    id="id_3",
                     releases_id=1,
                     status="active",
                     results='[{"key": "value", "key2": "value2"}]',
@@ -104,7 +104,7 @@ class TestAnalysisService(unittest.TestCase):
             ),
         ]
         self.mock_repository.find_all_by_releases_id.return_value = mock_analysis
-        self.mock_repository_release.find_by_id.return_value = mock_releases
+        self.mock_repository_releases.find_by_id.return_value = mock_releases
 
         # Act
         analysis = self.service.get_all_analysis(1)
@@ -117,10 +117,10 @@ class TestAnalysisService(unittest.TestCase):
         )
 
     def test_get_analysis_by_id_and_releases_id(self):
-        """Test the call to the repository to get a analysis by id and release id"""
+        """Test the call to the repository to get a analysis by id and releases id"""
         # Arrange
         mock_analysis = Analysis(
-            analysis_id="id_1",
+            id="id_1",
             releases_id=1,
             status="active",
             results='[{"key": "value", "key2": "value2"}]',
@@ -128,9 +128,9 @@ class TestAnalysisService(unittest.TestCase):
             updated_at=datetime(2024, 1, 9),
             deleted_at=datetime(2024, 2, 1),
         )
-        mock_release = Release(
-            releases_id=1,
-            name="release_1",
+        mock_releases = Release(
+            id=1,
+            name="releases_1",
             brand="mastercard",
             created_at=datetime(2024, 1, 2),
             updated_at=datetime(2024, 1, 9),
@@ -144,7 +144,7 @@ class TestAnalysisService(unittest.TestCase):
         )
 
         self.mock_repository.find_by_id_and_releases_id.return_value = mock_analysis
-        self.mock_repository_release.find_by_id.return_value = mock_release
+        self.mock_repository_releases.find_by_id.return_value = mock_releases
 
         # Act
         analysis = self.service.get_analysis_by_id_and_releases_id("id_1", 1)
@@ -159,7 +159,7 @@ class TestAnalysisService(unittest.TestCase):
         """Test the call to the repository to add a analysis"""
         # Arrange
         expected_analysis = Analysis(
-            analysis_id="id_1",
+            id="id_1",
             releases_id=1,
             status="started",
             results=[],
@@ -185,7 +185,7 @@ class TestAnalysisService(unittest.TestCase):
         """Test the call to the repository to update a analysis"""
         # Arrange
         expected_analysis = Analysis(
-            analysis_id="id_1",
+            id="id_1",
             releases_id=1,
             status="started",
             results=[],

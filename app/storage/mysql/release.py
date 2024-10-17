@@ -35,6 +35,10 @@ class ReleaseRepository(AbstractReleaseRepository):
             cursor.execute(query)
 
             all_rows = cursor.fetchall()
+
+            if all_rows is None:
+                return []
+
             releases = [
                 domain.Release(
                     id,
@@ -47,7 +51,10 @@ class ReleaseRepository(AbstractReleaseRepository):
                 for id, name, brand, created_at, updated_at, deleted_at in all_rows
             ]
             return releases
-        except connector.Error as mysql_error:
+
+        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
+            raise error_to_raise
+        except Exception as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch releases"
             ) from mysql_error
@@ -73,11 +80,11 @@ class ReleaseRepository(AbstractReleaseRepository):
             row = cursor.fetchone()
             if row is None:
                 raise repository.NotFoundError(
-                    f"could not find the release with id={releases_id}"
+                    f"could not find the releases with id={releases_id}"
                 )
 
-            release = domain.Release(
-                releases_id=row[0],
+            releases = domain.Release(
+                id=row[0],
                 name=row[1],
                 brand=row[2],
                 created_at=row[3],
@@ -85,7 +92,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 deleted_at=row[5],
             )
 
-            return release
+            return releases
         except repository.NotFoundError:
             raise
         except connector.Error as mysql_error:
@@ -97,7 +104,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 cursor.close()
 
     @override
-    def add(self, release: domain.Release) -> None:
+    def add(self, releases: domain.Release) -> int:
         cursor = None
         try:
             self.connection.connect()
@@ -107,12 +114,15 @@ class ReleaseRepository(AbstractReleaseRepository):
             cursor = self.connection.cursor()
             query = "INSERT INTO releases (name, brand, created_at) VALUES (%s, %s, %s)"
             now = dt.datetime.now(dt.timezone.utc)
-            cursor.execute(query, (release.name, release.brand, now))
+
+            cursor.execute(query, (releases.name, releases.brand, now))
             self.connection.commit()
+
+            return cursor.lastrowid
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
-                "could not create new release"
+                "could not create new releases"
             ) from mysql_error
         finally:
             if cursor:
@@ -143,14 +153,14 @@ class ReleaseRepository(AbstractReleaseRepository):
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
-                "could not remove release"
+                "could not remove releases"
             ) from mysql_error
         finally:
             if cursor:
                 cursor.close()
 
     @override
-    def update(self, releases_id: int, release: domain.Release) -> None:
+    def update(self, releases_id: int, releases: domain.Release) -> None:
         cursor = None
         try:
             self.connection.connect()
@@ -166,15 +176,15 @@ class ReleaseRepository(AbstractReleaseRepository):
             cursor.execute(
                 query,
                 (
-                    release.name,
-                    release.brand,
+                    releases.name,
+                    releases.brand,
                     now,
                     releases_id,
                 ),
             )
             if cursor.rowcount == 0:
                 raise repository.NotFoundError(
-                    f"no release with id={releases_id} was found"
+                    f"no releases with id={releases_id} was found"
                 )
 
             self.connection.commit()
@@ -184,7 +194,7 @@ class ReleaseRepository(AbstractReleaseRepository):
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
-                "could not update release"
+                "could not update releases"
             ) from mysql_error
         finally:
             if cursor:

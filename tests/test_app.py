@@ -1,4 +1,5 @@
 # type: ignore[no-untyped-def]
+# pylint: disable=R0913
 """Test the Flask application."""
 
 from unittest import mock
@@ -22,7 +23,19 @@ def client():
 @mock.patch("app.config.config.load")
 @mock.patch("mysql.connector.MySQLConnection")
 @mock.patch("app.infra.assistants.AIAssistant")
-def test_create_app(mock_load, mock_mysql_connection, mock_ai_assistant):
+@mock.patch("melitk.melipass.get_secret")
+@mock.patch("base64.b64decode")
+@mock.patch("json.loads")
+@mock.patch("google.oauth2.service_account.Credentials")
+@mock.patch("googleapiclient.discovery.build")
+def test_create_app(mock_load,
+                    mock_mysql_connection,
+                    mock_ai_assistant,
+                    mock_melipass,
+                    mock_base64,
+                    mock_json_loads,
+                    mock_credentials,
+                    mock_googleapiclient):
     """Test the creation of the Flask app."""
 
     # Arrange
@@ -31,6 +44,12 @@ def test_create_app(mock_load, mock_mysql_connection, mock_ai_assistant):
     )
     mock_mysql_connection.return_value = MagicMock()
     mock_ai_assistant.return_value = MagicMock()
+
+    mock_melipass.get_secret.return_value = MagicMock()
+    mock_base64.return_value = MagicMock()
+    mock_json_loads.return_value = MagicMock()
+    mock_credentials.from_service_account_info.return_value = MagicMock()
+    mock_googleapiclient.return_value = MagicMock()
 
     # Act
     app = create_app()

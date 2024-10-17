@@ -21,7 +21,7 @@ class TestQuestionService(unittest.TestCase):
         # Arrange
         data = [
             {
-                "question_id": 1,
+                "id": 1,
                 "name": "question_1",
                 "prompt": "prompt 1",
                 "question": "question",
@@ -31,7 +31,7 @@ class TestQuestionService(unittest.TestCase):
                 "deleted_at": "2024-02-01T10:00:00",
             },
             {
-                "question_id": 2,
+                "id": 2,
                 "name": "question_2",
                 "prompt": "prompt 2",
                 "question": "question",
@@ -41,7 +41,7 @@ class TestQuestionService(unittest.TestCase):
                 "deleted_at": "2024-02-01T10:00:00",
             },
             {
-                "question_id": 3,
+                "id": 3,
                 "name": "question_3",
                 "prompt": "prompt 3",
                 "question": "question",
@@ -69,7 +69,7 @@ class TestQuestionService(unittest.TestCase):
         """Test the call to the repository to add a question"""
         # Arrange
         expected_question_to_add = Question(
-            question_id=0,
+            id=0,
             name="question_3",
             question="question about mandates",
             prompt="prompt 4",
@@ -99,7 +99,7 @@ class TestQuestionService(unittest.TestCase):
         """Test the call to the repository to update a question"""
         # Arrange
         expected_question_to_update = Question(
-            question_id=4,
+            id=4,
             name="question_3",
             question="question about mandates",
             prompt="prompt 4",

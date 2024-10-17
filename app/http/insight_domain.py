@@ -1,4 +1,5 @@
 # type: ignore[no-untyped-def]
+# pylint: disable=W0703, W0622
 """This module contains the blueprint for the insight domain handlers"""
 
 import flask
@@ -13,10 +14,10 @@ class InsightDomainBlueprint:
     def __init__(
         self,
         insight_domain_service: insight_domain.Service,
-        release_blueprint: flask.Blueprint,
+        releases_blueprint: flask.Blueprint,
     ):
         self.insight_domain_service = insight_domain_service
-        self.release_blueprint = release_blueprint
+        self.releases_blueprint = releases_blueprint
 
         # Create the Blueprint
         self.blueprint = flask.Blueprint("insight_domain", __name__)
@@ -27,30 +28,36 @@ class InsightDomainBlueprint:
     def register_routes(self):
         """Registers all routes"""
 
-        @self.release_blueprint.route("/<int:releases_id>/domains", methods=["GET"])
+        @self.releases_blueprint.route("/<int:releases_id>/domains", methods=["GET"])
         @self.blueprint.route("/", methods=["GET"])
         def list_all(releases_id: int):
             """Lists all insight domains"""
-            insight_domains = self.insight_domain_service.get_all_domains(releases_id)
+            try:
+                insight_domains = self.insight_domain_service.get_all_domains(releases_id)
+            except repository.RepositoryError:
+                return "", 500
             return insight_domains, 200
 
-        @self.release_blueprint.route("/<int:releases_id>/domains", methods=["POST"])
+        @self.releases_blueprint.route("/<int:releases_id>/domains", methods=["POST"])
         @self.blueprint.route("/", methods=["POST"])
         def create(releases_id: int):
             """Create endpoint, used to create a new insight domain"""
             data = flask.request.json
-            self.insight_domain_service.create_domain(releases_id, data["name"])
-            return "", 201
+            try:
+                new_insight_domain_id = self.insight_domain_service.create_domain(releases_id, data["name"])
+            except Exception:
+                return "", 500
+            return str(new_insight_domain_id), 201
 
-        @self.release_blueprint.route(
-            "/<int:releases_id>/domains/<int:insight_domain_id>", methods=["DELETE"]
+        @self.releases_blueprint.route(
+            "/<int:releases_id>/domains/<int:id>", methods=["DELETE"]
         )
         @self.blueprint.route("/", methods=["DELETE"])
-        def remove(insight_domain_id: int, releases_id: int):
+        def remove(id: int, releases_id: int):
             """Remove endpoint, used to remove an insight domain."""
             try:
                 self.insight_domain_service.delete_domain(
-                    insight_domain_id, releases_id
+                    id, releases_id
                 )
             except repository.NotFoundError:
                 return "", 404

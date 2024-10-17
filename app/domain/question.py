@@ -1,4 +1,4 @@
-# pylint: disable=R0902
+# pylint: disable=R0902, C0103
 """This module contains the Question class"""
 
 from dataclasses import dataclass
@@ -10,7 +10,7 @@ import typing
 class Question:
     """This class represents a Question object"""
 
-    question_id: int
+    id: int
     name: str
     question: str
     prompt: str
@@ -22,7 +22,7 @@ class Question:
     @staticmethod
     def from_dict(obj: dict) -> "Question":
         """Converts a dictionary to a Question object"""
-        _question_id = convert_to_int(obj.get("question_id"))
+        _id = convert_to_int(obj.get("id"))
         _name = str(obj.get("name"))
         _question = str(obj.get("question"))
         _prompt = str(obj.get("prompt"))
@@ -43,7 +43,7 @@ class Question:
             else None
         )
         return Question(
-            _question_id,
+            _id,
             _name,
             _question,
             _prompt,

@@ -1,6 +1,9 @@
 """AI Assistant fury"""
 
 from melitk import restclient
+from melitk import logging
+
+logger = logging.getLogger(__name__)
 
 
 class AIAssistantError(Exception):
@@ -15,9 +18,9 @@ class AIAssistant:
         base_url: str,
         user_name: str,
         api_client: str,
-        retry_delay=12000,
-        retry_count=5,
-        read_timeout=12000,
+        retry_delay: int,
+        retry_count: int,
+        read_timeout: int,
     ) -> None:
         self.base_url = base_url
         self._http_headers = {

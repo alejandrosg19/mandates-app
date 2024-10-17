@@ -1,4 +1,5 @@
 # type: ignore[attr-defined]
+# pylint: disable=C0103, W0622
 """This module defines the abstract class for the analysis repository"""
 
 import typing
@@ -16,7 +17,7 @@ class AbstractAnalysisRepository(ABC):
 
     @abstractmethod
     def find_by_id_and_releases_id(
-        self, analysis_id: str, releases_id: int
+        self, id: str, releases_id: int
     ) -> domain.Analysis:
         """Finds all analysis in the repository"""
 
@@ -25,9 +26,9 @@ class AbstractAnalysisRepository(ABC):
         """Adds a analysis into the repository"""
 
     @abstractmethod
-    def remove(self, analysis_id: str, releases_id: int) -> None:
+    def remove(self, id: str, releases_id: int) -> None:
         """Removes a analysis into the repository"""
 
     @abstractmethod
-    def update(self, analysis_id: str, releases_id: int, analysis: domain.Analysis) -> None:
+    def update(self, id: str, releases_id: int, analysis: domain.Analysis) -> None:
         """Adds a analysis into the repository"""

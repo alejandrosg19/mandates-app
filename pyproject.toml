@@ -34,6 +34,14 @@ melitk-logging = "^1.3.4"
 typing-extensions = "^4.12.2"
 black = ">=24.8.0,<25.0.0"
 mysql = "^0.0.3"
+google-auth = "^2.35.0"
+google = "^3.0.0"
+google-oauth2-tool = "^0.0.3"
+google-auth-oauthlib = "^1.2.1"
+google-auth-httplib2 = "^0.2.0"
+google-api-python-client = "^2.149.0"
+melitk-secrets = "^0.2.4"
+coverage = "^7.6.4"
 
 
 
