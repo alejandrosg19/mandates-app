@@ -2,7 +2,6 @@
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
-import typing
 
 from mysql import connector
 from typing_extensions import override
@@ -20,7 +19,7 @@ class ReleaseRepository(AbstractReleaseRepository):
         self.connection = connection
 
     @override
-    def find_all(self) -> typing.List[domain.Release]:
+    def find_all(self) -> list[domain.Release]:
         cursor = None
         try:
             self.connection.connect()

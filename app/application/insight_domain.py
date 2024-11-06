@@ -1,8 +1,7 @@
 # type: ignore[name-defined]
+# pylint: disable=E1136
 
 """Contains all operations to manipulate questions made to the mandates releases"""
-
-import typing
 
 import app.domain.insight_domain as domain
 import app.storage.insight_domain as storage
@@ -14,7 +13,7 @@ class Service:
     def __init__(self, repository: storage.AbstractInsightDomainRepository):
         self.repository = repository
 
-    def get_all_domains(self, releases_id: int) -> typing.List[domain.InsightDomain]:
+    def get_all_domains(self, releases_id: int) -> list[domain.InsightDomain]:
         """Gets all existent insight domains"""
         return self.repository.find_all_by_releases_id(releases_id)
 

@@ -1,4 +1,4 @@
-# pylint: disable=R0902, C0103, W0622
+# pylint: disable=R0902, C0103, W0622, E1136
 # type: ignore[arg-type]
 """Analysis domain module."""
 
@@ -16,7 +16,7 @@ class Analysis:
     id: str
     releases_id: int
     status: str
-    results: typing.List[dict]
+    results: list[dict]
     created_at: Optional[datetime]
     updated_at: Optional[datetime]
     deleted_at: Optional[datetime]
@@ -63,6 +63,7 @@ class Analysis:
 
 class AnalysisExtended:
     """This class represents a AnalysisExtended object"""
+
     def __init__(self, analysis: Analysis, releases_date: datetime, brand: str):
         self.id = analysis.id
         self.releases_id = analysis.releases_id
@@ -74,7 +75,7 @@ class AnalysisExtended:
         self.releases_date = releases_date
         self.brand = brand
 
-    def to_dict(self) -> typing.Dict[str, typing.Any]:
+    def to_dict(self) -> dict[str, typing.Any]:
         """Converts a AnalysisExtended object to a dictionary"""
         return {
             "id": self.id,
@@ -85,5 +86,5 @@ class AnalysisExtended:
             "updated_at": self.updated_at,
             "deleted_at": self.deleted_at,
             "releases_date": self.releases_date,
-            "brand": self.brand
+            "brand": self.brand,
         }
