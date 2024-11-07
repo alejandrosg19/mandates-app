@@ -35,7 +35,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, status, results, created_at, updated_at, deleted_at
                         FROM analysis
-                        WHERE releases_id=%s AND deleted_at IS NULL"""
+                        WHERE releases_id=%s AND deleted_at IS NULL AND status='finished'"""
             cursor.execute(query, (releases_id,))
             all_rows = cursor.fetchall()
 

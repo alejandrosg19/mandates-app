@@ -5,7 +5,6 @@
 from app.application import analysis
 from app.domain.insight_domain import InsightDomain
 from app.domain.question import Question
-from app.domain.release import Release
 from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
@@ -120,7 +119,6 @@ class Service:
 
     def _analize(
         self,
-        releases: Release,
         domains: list[InsightDomain],
         questions: list[Question],
     ):
@@ -139,32 +137,32 @@ class Service:
         for domain in domains:
             try:
                 domain_result: dict[str, str] = {}
+                domain_result["questions"] = []
                 conversation_id = self.create_conversation(
                     domain_name=domain.name, llm=llm_config
                 )
 
                 for question in questions:
-                    domain_result[question.name] = self.ask_question(
+                    question_results = {
+                        "name": question.name,
+                        "answer": self.ask_question(
                         conversation_id,
                         question.question,
                         question.prompt,
                         question.yes_or_no,
-                    )
+                        )
+                    }
+                    domain_result["questions"].append(question_results)
 
                 file_info = self.get_domain_file(domain.name)
-                brand = releases.brand
-                if domain.name.startswith("mastercard") or domain.name.startswith("m"):
-                    brand = "mastercard"
 
                 content = self.read_file_from_drive(file_info["file_id"]).split("\n")
 
-                domain_result["brand"] = brand
                 domain_result["file_name"] = content[0].replace("Title: ", "")
                 domain_result["file_url"] = content[1].replace("url: ", "")
                 domain_result["assistant_url"] = (
                     f"https://generative-ai.adminml.com/web-chat?domain={domain.name}"
                 )
-                domain_result["date"] = releases.name
 
                 data.append(domain_result)
             except assistants.AIAssistantError as assistant_error:

@@ -41,7 +41,7 @@ class QuestionBlueprint:
             except repository.RepositoryError:
                 return "", 500
 
-            return str(new_question_id), 201
+            return {"id": new_question_id}, 201
 
         @self.blueprint.route("/<id>", methods=["PUT"])
         def update(id: int):
