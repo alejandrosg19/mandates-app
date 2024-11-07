@@ -2,7 +2,6 @@
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
-import typing
 
 from mysql import connector
 from typing_extensions import override
@@ -20,7 +19,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
         self.connection = connection
 
     @override
-    def find_all(self) -> typing.List[domain.InsightDomain]:
+    def find_all(self) -> list[domain.InsightDomain]:
         cursor = None
         try:
             self.connection.connect()
@@ -63,7 +62,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 cursor.close()
 
     @override
-    def find_all_by_releases_id(self, releases_id: int) -> typing.List[domain.InsightDomain]:
+    def find_all_by_releases_id(self, releases_id: int) -> list[domain.InsightDomain]:
         cursor = None
         try:
             self.connection.connect()
@@ -166,7 +165,10 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
 
     @override
     def update(
-        self, insight_domain_id: int, releases_id: int, insight_domain: domain.InsightDomain
+        self,
+        insight_domain_id: int,
+        releases_id: int,
+        insight_domain: domain.InsightDomain,
     ) -> None:
         cursor = None
         try:

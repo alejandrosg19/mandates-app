@@ -1,5 +1,5 @@
 # type: ignore[attr-defined]
-# pylint: disable=C0103, W0622
+# pylint: disable=C0103, W0622, E1136
 """Contains all operations to manipulate analysis made to the mandates releases"""
 
 import typing
@@ -21,7 +21,7 @@ class Service:
         self.repository = repository
         self.repository_releases = repository_releases
 
-    def get_all_analysis(self, releases_id: int) -> typing.List[str]:
+    def get_all_analysis(self, releases_id: int) -> list[str]:
         """Gets all existent mandates analysis"""
         analysis_by_releases = self.repository.find_all_by_releases_id(releases_id)
         if not analysis_by_releases:
@@ -33,15 +33,14 @@ class Service:
             return []
 
         analysis_extended = [
-            AnalysisExtended(analysis,
-                             releases.created_at,
-                             releases.brand
-                             ).__dict__ for analysis in analysis_by_releases]
+            AnalysisExtended(analysis, releases.created_at, releases.brand).__dict__
+            for analysis in analysis_by_releases
+        ]
         return analysis_extended
 
     def get_analysis_by_id_and_releases_id(
         self, id: str, releases_id: int
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> dict[str, typing.Any]:
         """Gets a mandate analisis analysis"""
         analysis = self.repository.find_by_id_and_releases_id(id, releases_id)
         releases = self.repository_releases.find_by_id(releases_id)
@@ -51,7 +50,7 @@ class Service:
         self,
         id: str,
         releases_id: int,
-        results: typing.List[typing.Dict[str, str]],
+        results: list[dict[str, str]],
     ) -> None:
         """Creates a new mandate analisis analysis"""
         analysis = Analysis(
@@ -74,7 +73,7 @@ class Service:
         id: str,
         releases_id: int,
         status: str,
-        results: typing.List[typing.Dict[str, str]],
+        results: list[dict[str, str]],
     ) -> None:
         """Updates a mandate analisis analysis"""
         analysis = Analysis(

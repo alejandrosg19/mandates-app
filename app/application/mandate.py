@@ -1,9 +1,6 @@
 # type: ignore[attr-defined]
-# pylint: disable=R0902
-# pylint: disable=R0913
+# pylint: disable=R0902, R0913, E1136
 """Class for mandates analize"""
-
-import typing
 
 from app.application import analysis
 from app.domain.insight_domain import InsightDomain
@@ -113,10 +110,9 @@ class Service:
         if yes_no_prompt:
             lower_answer = answer.lower()
             answer_yes = (
-                lower_answer.startswith(
-                    "sí") or lower_answer.startswith(
-                        "si") or lower_answer.startswith(
-                            "yes")
+                lower_answer.startswith("sí") or
+                lower_answer.startswith("si") or
+                lower_answer.startswith("yes")
             )
             return "Sí" if answer_yes else "No"
 
@@ -125,8 +121,8 @@ class Service:
     def _analize(
         self,
         releases: Release,
-        domains: typing.List[InsightDomain],
-        questions: typing.List[Question],
+        domains: list[InsightDomain],
+        questions: list[Question],
     ):
         """Asks questions in the domain"""
         data = []
@@ -142,7 +138,7 @@ class Service:
 
         for domain in domains:
             try:
-                domain_result: typing.Dict[str, str] = {}
+                domain_result: dict[str, str] = {}
                 conversation_id = self.create_conversation(
                     domain_name=domain.name, llm=llm_config
                 )
@@ -163,8 +159,8 @@ class Service:
                 content = self.read_file_from_drive(file_info["file_id"]).split("\n")
 
                 domain_result["brand"] = brand
-                domain_result["file_name"] = content[0].replace('Title: ', '')
-                domain_result["file_url"] = content[1].replace('url: ', '')
+                domain_result["file_name"] = content[0].replace("Title: ", "")
+                domain_result["file_url"] = content[1].replace("url: ", "")
                 domain_result["assistant_url"] = (
                     f"https://generative-ai.adminml.com/web-chat?domain={domain.name}"
                 )
@@ -182,7 +178,7 @@ class Service:
         releases = self.releases_repository.find_by_id(releases_id)
         domains = self.domain_repository.find_all_by_releases_id(releases_id)
         questions = self.question_repository.find_all()
-        empty_list: typing.List[typing.Dict[str, str]] = []
+        empty_list: list[dict[str, str]] = []
         self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
         try:
             result = self._analize(releases, domains, questions)
