@@ -124,7 +124,7 @@ def create_app():
     insight_dom_bp = insight_domain.InsightDomainBlueprint(
         insight_domain_service, releases_bp.blueprint
     )
-    analysis_bp = analysis.AnalysisBlueprint(analysis_service, releases_bp.blueprint)
+    analysis_bp = analysis.AnalysisBlueprint(analysis_service)
 
     task_bp = task.TaskBlueprint(configuration.worker, mandate_service)
 
@@ -132,7 +132,7 @@ def create_app():
     app.register_blueprint(ping, url_prefix="/")
     app.register_blueprint(releases_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(insight_dom_bp.blueprint)
-    app.register_blueprint(analysis_bp.blueprint)
+    app.register_blueprint(analysis_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")
     app.register_blueprint(task_bp.blueprint)
 

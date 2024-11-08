@@ -80,7 +80,7 @@ class TestInsightDomainBlueprint(unittest.TestCase):
         self.mock_insight_domain_service.create_domain.return_value = 1
 
         # Act
-        response = self.client.post('mandates/releases/1/domains', json={"name": "Domain 1"})
+        response = self.client.post('mandates/releases/1/domains', json={"name": "Domain 1", "brand": "visa"})
 
         # Assert
         self.assertEqual(response.status_code, 201)

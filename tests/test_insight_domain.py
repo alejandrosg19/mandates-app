@@ -23,6 +23,7 @@ class TestInsigDomainService(unittest.TestCase):
                 "insight_domain_id": 1,
                 "releases_id": 1,
                 "name": "domain_1",
+                "brand": "visa",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
                 "deleted_at": "2024-02-01T10:00:00",
@@ -31,6 +32,7 @@ class TestInsigDomainService(unittest.TestCase):
                 "insight_domain_id": 2,
                 "releases_id": 1,
                 "name": "domain_1",
+                "brand": "mastercard",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
                 "deleted_at": "2024-02-01T10:00:00",
@@ -39,6 +41,7 @@ class TestInsigDomainService(unittest.TestCase):
                 "insight_domain_id": 3,
                 "releases_id": 1,
                 "name": "domain_1",
+                "brand": "visa",
                 "created_at": "2024-01-01T10:00:00",
                 "updated_at": "2024-01-09T10:00:00",
                 "deleted_at": "2024-02-01T10:00:00",
@@ -64,13 +67,14 @@ class TestInsigDomainService(unittest.TestCase):
             insight_domain_id=0,
             releases_id=1,
             name="domain_1",
+            brand="visa",
             created_at=None,
             updated_at=None,
             deleted_at=None,
         )
 
         # Act
-        self.service_mock.create_domain(1, "domain_1")
+        self.service_mock.create_domain(1, "domain_1", "visa")
 
         # Assert
         self.repository_mock.add.assert_called_once_with(expected_domain_to_add)
@@ -90,13 +94,14 @@ class TestInsigDomainService(unittest.TestCase):
             insight_domain_id=1,
             releases_id=2,
             name="domain_1",
+            brand="mastercard",
             created_at=None,
             updated_at=None,
             deleted_at=None,
         )
 
         # Act
-        self.service_mock.update_domain(1, 2, "domain_1")
+        self.service_mock.update_domain(1, 2, "domain_1", "mastercard")
 
         # Assert
         self.repository_mock.update.assert_called_once_with(

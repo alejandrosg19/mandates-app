@@ -13,7 +13,6 @@ class Release:
 
     id: int
     name: str
-    brand: str
     created_at: Optional[datetime]
     updated_at: Optional[datetime]
     deleted_at: Optional[datetime]
@@ -23,10 +22,9 @@ class Release:
         """Converts a dictionary to a Release object"""
         _id = int(obj.get("id"))
         _name = str(obj.get("name"))
-        _brand = str(obj.get("brand"))
         _created_at = datetime.fromisoformat(obj.get("created_at"))
         _updated_at = datetime.fromisoformat(obj.get("updated_at"))
         _deleted_at = datetime.fromisoformat(obj.get("deleted_at"))
         return Release(
-            _id, _name, _brand, _created_at, _updated_at, _deleted_at
+            _id, _name, _created_at, _updated_at, _deleted_at
         )

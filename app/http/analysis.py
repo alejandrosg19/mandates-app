@@ -12,10 +12,9 @@ class AnalysisBlueprint:
     """Blueprint for analysis handlers"""
 
     def __init__(
-        self, analysis_service: app_analysis.Service, releases_blueprint: flask.Blueprint
+        self, analysis_service: app_analysis.Service
     ):
         self.analysis_service = analysis_service
-        self.releases_blueprint = releases_blueprint
         # Create Blueprint
         self.blueprint = flask.Blueprint("analysis", __name__)
         # Call method to register routes
@@ -24,8 +23,7 @@ class AnalysisBlueprint:
     def register_routes(self):
         """Registers all routes"""
 
-        @self.releases_blueprint.route("/<int:releases_id>/analysis", methods=["GET"])
-        @self.blueprint.route("/", methods=["GET"])
+        @self.blueprint.route("/<int:releases_id>/analysis", methods=["GET"])
         def list_all_analysis(releases_id: int):
             """Lists all mandate analisis analysis"""
             try:
@@ -33,10 +31,7 @@ class AnalysisBlueprint:
             except repository.RepositoryError:
                 return "", 500
 
-        @self.releases_blueprint.route(
-            "/<int:releases_id>/analysis/<int:id>", methods=["GET"]
-        )
-        @self.blueprint.route("/", methods=["GET"])
+        @self.blueprint.route("/<int:releases_id>/analysis/<int:id>", methods=["GET"])
         def get(id: str, releases_id: int):
             """Remove endpoint, used to remove a mandate analisis analysis"""
             try:
@@ -49,10 +44,7 @@ class AnalysisBlueprint:
             except repository.RepositoryError:
                 return "", 500
 
-        @self.releases_blueprint.route(
-            "/<int:releases_id>/analysis/<int:id>", methods=["DELETE"]
-        )
-        @self.blueprint.route("/", methods=["DELETE"])
+        @self.blueprint.route("/<int:releases_id>/analysis/<int:id>", methods=["DELETE"])
         def remove_analysis(id: str, releases_id: int):
             """Remove endpoint, used to remove a mandate analisis analysis"""
             try:

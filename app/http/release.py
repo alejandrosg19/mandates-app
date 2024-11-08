@@ -50,7 +50,7 @@ class ReleaseBlueprint:
             """Create endpoint, used to create a new releases."""
             data = flask.request.json
             try:
-                new_release_id = self.releases_service.create_releases(data["name"], data["brand"])
+                new_release_id = self.releases_service.create_releases(data["name"])
             except repository.RepositoryError:
                 return "", 500
 

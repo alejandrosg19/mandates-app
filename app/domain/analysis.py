@@ -64,7 +64,7 @@ class Analysis:
 class AnalysisExtended:
     """This class represents a AnalysisExtended object"""
 
-    def __init__(self, analysis: Analysis, releases_date: datetime, brand: str):
+    def __init__(self, analysis: Analysis, releases_date: datetime):
         self.id = analysis.id
         self.releases_id = analysis.releases_id
         self.status = analysis.status
@@ -73,7 +73,6 @@ class AnalysisExtended:
         self.updated_at = analysis.updated_at
         self.deleted_at = analysis.deleted_at
         self.releases_date = releases_date
-        self.brand = brand
 
     def to_dict(self) -> dict[str, typing.Any]:
         """Converts a AnalysisExtended object to a dictionary"""
@@ -86,5 +85,4 @@ class AnalysisExtended:
             "updated_at": self.updated_at,
             "deleted_at": self.deleted_at,
             "releases_date": self.releases_date,
-            "brand": self.brand,
         }
