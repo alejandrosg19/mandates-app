@@ -1,9 +1,8 @@
 # type: ignore[name-defined]
 # type: ignore[attr-defined]
+# pylint: disable=E1136
 
 """Contains all operations to manipulate questions made to the mandates releases"""
-
-import typing
 
 import app.domain.release as domain
 import app.storage.release as storage
@@ -15,7 +14,7 @@ class Service:
     def __init__(self, repository: storage.AbstractReleaseRepository):
         self.repository = repository
 
-    def get_all_releases(self) -> typing.List[domain.Release]:
+    def get_all_releases(self) -> list[domain.Release]:
         """Gets all existent releases"""
         return self.repository.find_all()
 

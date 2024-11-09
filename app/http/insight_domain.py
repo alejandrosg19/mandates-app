@@ -47,7 +47,7 @@ class InsightDomainBlueprint:
                 new_insight_domain_id = self.insight_domain_service.create_domain(releases_id, data["name"])
             except Exception:
                 return "", 500
-            return str(new_insight_domain_id), 201
+            return {"id": new_insight_domain_id}, 201
 
         @self.releases_blueprint.route(
             "/<int:releases_id>/domains/<int:id>", methods=["DELETE"]

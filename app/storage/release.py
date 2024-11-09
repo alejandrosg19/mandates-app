@@ -1,7 +1,6 @@
 # type: ignore[attr-defined]
 """This module defines the abstract class for the releases repository"""
 
-import typing
 from abc import ABC, abstractmethod
 
 import app.domain.release as domain
@@ -11,7 +10,7 @@ class AbstractReleaseRepository(ABC):
     """Defines all operations that can be performed for questions"""
 
     @abstractmethod
-    def find_all(self) -> typing.List[domain.Release]:
+    def find_all(self) -> list[domain.Release]:
         """Finds all releases in the repository"""
 
     @abstractmethod

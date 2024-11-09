@@ -7,6 +7,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Remove unnecesary use of typing.List and typing.Dict and use `list` and `dict` instead.
+- Change json body response of analysis results. [`BARI-15628`](https://mercadolibre.atlassian.net/browse/BARI-15628) 
+
 ## [0.1.5] - 2024-10-31
 
 ### Changed
