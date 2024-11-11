@@ -34,18 +34,18 @@ class TestMandateService(unittest.TestCase):
     def test_get_all_domains(self):
         """Test get_all_domains"""
         # Arrange
-        domains = [InsightDomain(1, 1, 'mock_name', None, None, None)]
+        domains = [InsightDomain(1, 1, 'mock_name', "visa", None, None, None)]
         questions = [Question(1, 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
 
         # Act
         results = self.service_mock._analize(domains, questions)
-        print("hi, its me")
         print(results)
 
         # Assert
         self.assertEqual(results, [{'questions': [{
             'name': 'mock_question',
             'answer': 'mock_answer'}],
+            'brand': 'visa',
             'file_name': 'mock_file_content ',
             'file_url': ' mock_file_id',
             'assistant_url': 'https://generative-ai.adminml.com/web-chat?domain=mock_name'}])

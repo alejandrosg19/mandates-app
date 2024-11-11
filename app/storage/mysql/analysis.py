@@ -34,7 +34,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
 
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, status, results, created_at, updated_at, deleted_at
-                        FROM analysis
+                        FROM analyses
                         WHERE releases_id=%s AND deleted_at IS NULL AND status='finished'"""
             cursor.execute(query, (releases_id,))
             all_rows = cursor.fetchall()
@@ -78,7 +78,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
 
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, status, results, created_at, updated_at, deleted_at
-                        FROM analysis
+                        FROM analyses
                         WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
 
             cursor.execute(query, (id, releases_id))
@@ -116,7 +116,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """INSERT INTO analysis (id, releases_id, status, results, created_at)
+            query = """INSERT INTO analyses (id, releases_id, status, results, created_at)
             VALUES (%s, %s, %s, %s, %s)"""
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(
@@ -148,7 +148,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """UPDATE analysis
+            query = """UPDATE analyses
                           SET deleted_at=%s
                         WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
@@ -181,7 +181,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """UPDATE analysis
+            query = """UPDATE analyses
                           SET status=%s, results=%s, updated_at=%s
                         WHERE id=%s AND releases_id=%s AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)

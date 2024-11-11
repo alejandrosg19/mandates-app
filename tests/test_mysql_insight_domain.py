@@ -25,13 +25,13 @@ class TestInsightDomainRepository(unittest.TestCase):
         # Arrange
         insight_domain_expected = [
             InsightDomain(
-                1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
             )
         ]
 
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.fetchall.return_value = [
-            (1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+            (1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
 
         # Act
@@ -72,12 +72,12 @@ class TestInsightDomainRepository(unittest.TestCase):
         # Arrange
         insight_domain_expected = [
             InsightDomain(
-                1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                1, 1, "name", "mastercard", datetime(2024, 1, 1), datetime(2024, 1, 9), None
             )
         ]
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.fetchall.return_value = [
-            (1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+            (1, 1, "name", "mastercard", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
 
         # Act
@@ -115,7 +115,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         """Test the call to the repository to add a insight domain"""
         # Arrange
         insight_domain = InsightDomain(
-            1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = True
 
@@ -131,7 +131,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         and raise an error when the connection is not established"""
         # Arrange
         insight_domain_expected = InsightDomain(
-            1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = False
 
@@ -146,7 +146,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         and raise an error occurs"""
         # Arrange
         insight_domain_expected = InsightDomain(
-            1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.execute.side_effect = connector.Error("Simulated MySQL error")
@@ -223,7 +223,7 @@ class TestInsightDomainRepository(unittest.TestCase):
             1,
             1,
             InsightDomain(
-                1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
             ),
         )
 
@@ -242,7 +242,7 @@ class TestInsightDomainRepository(unittest.TestCase):
                 1,
                 1,
                 InsightDomain(
-                    1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                    1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
                 ),
             )
 
@@ -260,7 +260,7 @@ class TestInsightDomainRepository(unittest.TestCase):
                 1,
                 1,
                 InsightDomain(
-                    1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                    1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
                 ),
             )
 
@@ -280,7 +280,7 @@ class TestInsightDomainRepository(unittest.TestCase):
                 1,
                 1,
                 InsightDomain(
-                    1, 1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                    1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
                 ),
             )
 

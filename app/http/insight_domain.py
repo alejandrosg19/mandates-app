@@ -44,7 +44,7 @@ class InsightDomainBlueprint:
             """Create endpoint, used to create a new insight domain"""
             data = flask.request.json
             try:
-                new_insight_domain_id = self.insight_domain_service.create_domain(releases_id, data["name"])
+                new_insight_domain_id = self.insight_domain_service.create_domain(releases_id, data["name"], data["brand"])
             except Exception:
                 return "", 500
             return {"id": new_insight_domain_id}, 201

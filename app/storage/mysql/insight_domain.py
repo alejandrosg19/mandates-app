@@ -27,7 +27,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """SELECT id, releases_id, name, created_at, updated_at, deleted_at
+            query = """SELECT id, releases_id, name, brand, created_at, updated_at, deleted_at
                         FROM domains
                         WHERE deleted_at IS NULL"""
 
@@ -43,11 +43,12 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                     id,
                     releases_id,
                     name,
+                    brand,
                     created_at,
                     updated_at,
                     deleted_at,
                 )
-                for id, releases_id, name, created_at, updated_at, deleted_at in all_rows
+                for id, releases_id, name, brand, created_at, updated_at, deleted_at in all_rows
             ]
             return insight_domains
 
@@ -70,7 +71,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """SELECT id, releases_id, name, created_at, updated_at, deleted_at
+            query = """SELECT id, releases_id, name, brand, created_at, updated_at, deleted_at
                         FROM domains
                         WHERE releases_id=%s AND deleted_at IS NULL"""
 
@@ -85,11 +86,12 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                     id,
                     releases_id,
                     name,
+                    brand,
                     created_at,
                     updated_at,
                     deleted_at,
                 )
-                for id, releases_id, name, created_at, updated_at, deleted_at in all_rows
+                for id, releases_id, name, brand, created_at, updated_at, deleted_at in all_rows
             ]
             return insight_domains
         except connector.Error as mysql_error:
@@ -109,13 +111,14 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = "INSERT INTO domains (releases_id, name, created_at) VALUES (%s, %s, %s)"
+            query = "INSERT INTO domains (releases_id, name, brand, created_at) VALUES (%s, %s, %s, %s)"
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(
                 query,
                 (
                     insight_domain.releases_id,
                     insight_domain.name,
+                    insight_domain.brand,
                     now,
                 ),
             )
@@ -178,7 +181,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
 
             cursor = self.connection.cursor()
             query = """UPDATE domain
-                          SET name=%s, updated_at=%s
+                          SET name=%s, brand=%s, updated_at=%s
                         WHERE id=%s
                           AND releases_id=%s
                           AND deleted_at IS NULL"""
@@ -187,6 +190,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
                 query,
                 (
                     insight_domain.name,
+                    insight_domain.brand,
                     now,
                     insight_domain_id,
                     releases_id,

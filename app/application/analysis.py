@@ -33,7 +33,7 @@ class Service:
             return []
 
         analysis_extended = [
-            AnalysisExtended(analysis, releases.created_at, releases.brand).__dict__
+            AnalysisExtended(analysis, releases.created_at).__dict__
             for analysis in analysis_by_releases
         ]
         return analysis_extended
@@ -44,7 +44,7 @@ class Service:
         """Gets a mandate analisis analysis"""
         analysis = self.repository.find_by_id_and_releases_id(id, releases_id)
         releases = self.repository_releases.find_by_id(releases_id)
-        return AnalysisExtended(analysis, releases.created_at, releases.brand).to_dict()
+        return AnalysisExtended(analysis, releases.created_at).to_dict()
 
     def create_analysis(
         self,

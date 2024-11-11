@@ -5,7 +5,6 @@
 from app.application import analysis
 from app.domain.insight_domain import InsightDomain
 from app.domain.question import Question
-from app.domain.release import Release
 from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
@@ -154,6 +153,7 @@ class Service:
                         )
                     }
                     domain_result["questions"].append(question_results)
+                    domain_result["brand"] = domain.brand
 
                 file_info = self.get_domain_file(domain.name)
 
@@ -180,7 +180,7 @@ class Service:
         empty_list: list[dict[str, str]] = []
         self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
         try:
-            result = self._analize(releases, domains, questions)
+            result = self._analize(domains, questions)
             self.analysis_service.update_analysis(
                 analyze_id, releases_id, "finished", result
             )
