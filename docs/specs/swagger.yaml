@@ -414,7 +414,7 @@ paths:
                 }
       tags:
         - "domains (mandates)"
-  /mandates/releases/{release_id}/analysis:
+  /mandates/releases/{release_id}/analyses:
     parameters:
       - in: path
         name: release_id
@@ -432,6 +432,149 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AnalysesGetAllResponse"
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "invalid release_id"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - analyses
+  /mandates/releases/{release_id}/analyses/{analysis_id}:
+    parameters:
+      - in: path
+        name: release_id
+        description: Release identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+      - in: path
+        name: analysis_id
+        description: Analysis identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+    get:
+      description: Get an analysis made to a release.
+      responses:
+        "200":
+          description: All analyses made.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "invalid release_id"
+                }
+        "404":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "not_found",
+                    "message": "analysis not found"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - analyses
+    delete:
+      description: Removes an analysis.
+      responses:
+        "200":
+          description: All analyses made.
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "invalid release_id"
+                }
+        "404":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "not_found",
+                    "message": "analysis not found"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - analyses
+
+  /mandates/releases/{release_id}/analyses/latest:
+    parameters:
+      - in: path
+        name: release_id
+        description: Release identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+    get:
+      description: Get the latest analysis made for a release.
+      responses:
+        "200":
+          description: All analyses made.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analysis"
         "400":
           description: Application error.
           content:
@@ -595,9 +738,9 @@ components:
             - started
             - failed
             - finished
-        release_date:
+        release_name:
           type: string
-          description: represents the release date of mandates.
+          description: represents the release name.
           example: Octubre 2024
         result:
           type: array

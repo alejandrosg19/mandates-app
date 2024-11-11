@@ -41,7 +41,7 @@ class TestAnalysisBlueprint(unittest.TestCase):
         ]
 
         # Act
-        response = self.client.get('mandates/releases/1/analysis')
+        response = self.client.get('mandates/releases/1/analyses')
 
         # Assert
         self.assertEqual(response.status_code, 200)
@@ -56,7 +56,30 @@ class TestAnalysisBlueprint(unittest.TestCase):
         self.mock_analysis_service.get_all_analysis.side_effect = repository.RepositoryError
 
         # Act
-        response = self.client.get('mandates/releases/1/analysis')
+        response = self.client.get('mandates/releases/1/analyses')
+
+        # Assert
+        self.assertEqual(response.status_code, 500)
+
+    def test_get_latest_analysis_success(self):
+        """Test to get latest analysis successfully"""
+        # Arrange
+        self.mock_analysis_service.get_last_analysis.return_value = {"id": 1, "name": "analysis 1"}
+
+        # Act
+        response = self.client.get('mandates/releases/1/analyses/latest')
+
+        # Assert
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"id": 1, "name": "analysis 1"})
+
+    def test_get_latest_server_error(self):
+        """Test get latest analysis when there is a server error"""
+        # Arrange
+        self.mock_analysis_service.get_last_analysis.side_effect = repository.RepositoryError
+
+        # Act
+        response = self.client.get('mandates/releases/1/analyses/latest')
 
         # Assert
         self.assertEqual(response.status_code, 500)
@@ -67,7 +90,7 @@ class TestAnalysisBlueprint(unittest.TestCase):
         self.mock_analysis_service.get_analysis_by_id_and_releases_id.return_value = {"id": 2, "name": "analysis 2"}
 
         # Act
-        response = self.client.get('mandates/releases/1/analysis/2')
+        response = self.client.get('mandates/releases/1/analyses/2')
 
         # Assert
         self.assertEqual(response.status_code, 200)
@@ -79,7 +102,7 @@ class TestAnalysisBlueprint(unittest.TestCase):
         self.mock_analysis_service.get_analysis_by_id_and_releases_id.side_effect = repository.RepositoryError
 
         # Act
-        response = self.client.get('mandates/releases/1/analysis/2')
+        response = self.client.get('mandates/releases/1/analyses/2')
 
         # Assert
         self.assertEqual(response.status_code, 500)
@@ -87,7 +110,7 @@ class TestAnalysisBlueprint(unittest.TestCase):
     def test_remove_success(self):
         """Test to remove an analysis successfully"""
         # Act
-        response = self.client.delete('mandates/releases/1/analysis/2')
+        response = self.client.delete('mandates/releases/1/analyses/2')
 
         # Assert
         self.assertEqual(response.status_code, 200)
@@ -98,7 +121,7 @@ class TestAnalysisBlueprint(unittest.TestCase):
         self.mock_analysis_service.delete_analysis.side_effect = repository.NotFoundError
 
         # Act
-        response = self.client.delete('mandates/releases/1/analysis/2')
+        response = self.client.delete('mandates/releases/1/analyses/2')
 
         # Assert
         self.assertEqual(response.status_code, 404)
@@ -109,7 +132,7 @@ class TestAnalysisBlueprint(unittest.TestCase):
         self.mock_analysis_service.delete_analysis.side_effect = repository.RepositoryError
 
         # Act
-        response = self.client.delete('mandates/releases/1/analysis/2')
+        response = self.client.delete('mandates/releases/1/analyses/2')
 
         # Assert
         self.assertEqual(response.status_code, 500)

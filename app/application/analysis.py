@@ -21,7 +21,7 @@ class Service:
         self.repository = repository
         self.repository_releases = repository_releases
 
-    def get_all_analysis(self, releases_id: int) -> list[str]:
+    def get_all_analysis(self, releases_id: int) -> list[AnalysisExtended]:
         """Gets all existent mandates analysis"""
         analysis_by_releases = self.repository.find_all_by_releases_id(releases_id)
         if not analysis_by_releases:
@@ -33,10 +33,16 @@ class Service:
             return []
 
         analysis_extended = [
-            AnalysisExtended(analysis, releases.created_at).__dict__
+            AnalysisExtended(analysis, releases.name).to_dict()
             for analysis in analysis_by_releases
         ]
         return analysis_extended
+
+    def get_last_analysis(self, releases_id: int) -> AnalysisExtended:
+        """Gets last mandates analysis"""
+        all_analysis = self.repository.find_all_by_releases_id(releases_id)
+        release = self.repository_releases.find_by_id(releases_id)
+        return AnalysisExtended(all_analysis[0], release.name).to_dict()
 
     def get_analysis_by_id_and_releases_id(
         self, id: str, releases_id: int
@@ -44,7 +50,7 @@ class Service:
         """Gets a mandate analisis analysis"""
         analysis = self.repository.find_by_id_and_releases_id(id, releases_id)
         releases = self.repository_releases.find_by_id(releases_id)
-        return AnalysisExtended(analysis, releases.created_at).to_dict()
+        return AnalysisExtended(analysis, releases.name).to_dict()
 
     def create_analysis(
         self,
