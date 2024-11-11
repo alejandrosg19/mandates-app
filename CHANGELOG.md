@@ -13,6 +13,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Change json body response of analysis results. [`BARI-15628`](https://mercadolibre.atlassian.net/browse/BARI-15628) 
 - Remove brand column from releases table and add it to domains table. [`BARI-15661`](https://mercadolibre.atlassian.net/browse/BARI-15661) 
 - Update swagger.yaml. [`BARI-15663`](https://mercadolibre.atlassian.net/browse/BARI-15663)
+- Add get latest release endpoint. [`BARI-15689`](https://mercadolibre.atlassian.net/browse/BARI-15689)
 
 ## [0.1.5] - 2024-10-31
 

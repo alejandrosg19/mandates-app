@@ -11,9 +11,7 @@ from app.storage import repository
 class AnalysisBlueprint:
     """Blueprint for analysis handlers"""
 
-    def __init__(
-        self, analysis_service: app_analysis.Service
-    ):
+    def __init__(self, analysis_service: app_analysis.Service):
         self.analysis_service = analysis_service
         # Create Blueprint
         self.blueprint = flask.Blueprint("analysis", __name__)
@@ -23,15 +21,25 @@ class AnalysisBlueprint:
     def register_routes(self):
         """Registers all routes"""
 
-        @self.blueprint.route("/<int:releases_id>/analysis", methods=["GET"])
-        def list_all_analysis(releases_id: int):
+        @self.blueprint.route("/<int:releases_id>/analyses", methods=["GET"])
+        def list_all_analyses(releases_id: int):
             """Lists all mandate analisis analysis"""
             try:
                 return self.analysis_service.get_all_analysis(releases_id), 200
             except repository.RepositoryError:
                 return "", 500
 
-        @self.blueprint.route("/<int:releases_id>/analysis/<int:id>", methods=["GET"])
+        @self.blueprint.route("/<int:releases_id>/analyses/latest", methods=["GET"])
+        def get_last_analysis(releases_id: int):
+            """Lists all mandate analisis analysis"""
+            try:
+                return self.analysis_service.get_last_analysis(releases_id), 200
+            except repository.NotFoundError:
+                return "", 404
+            except repository.RepositoryError:
+                return "", 500
+
+        @self.blueprint.route("/<int:releases_id>/analyses/<int:id>", methods=["GET"])
         def get(id: str, releases_id: int):
             """Remove endpoint, used to remove a mandate analisis analysis"""
             try:
@@ -44,7 +52,9 @@ class AnalysisBlueprint:
             except repository.RepositoryError:
                 return "", 500
 
-        @self.blueprint.route("/<int:releases_id>/analysis/<int:id>", methods=["DELETE"])
+        @self.blueprint.route(
+            "/<int:releases_id>/analyses/<int:id>", methods=["DELETE"]
+        )
         def remove_analysis(id: str, releases_id: int):
             """Remove endpoint, used to remove a mandate analisis analysis"""
             try:
