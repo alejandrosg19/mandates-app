@@ -3,7 +3,7 @@ info:
   title: bari-ai-mandates-app
   description: Mandates service for analisis of changes of all brands
   contact:
-    name: BARI-AI
+    name: BARI-Core-Analytics
     url: https://mercadopago.com
     email: emision-core-analytics@mercadolibre.com
   version: 0.0.1
@@ -11,23 +11,61 @@ externalDocs:
   description: Mercado Pago BARI-AI internal project.
   url: https://mercadopago.com
 servers:
-  - url: https://mercadopago.com/
+  - url: http://bari-ai-{environment}.{domain}.com/
+    variables:
+      environment:
+        default: production
+        enum:
+          - production
+          - staging
+          - test
+      domain:
+        default: melsystems
+        enum:
+          - melsystems
+          - melioffice
 paths:
   /mandates/questions:
+    get:
+      description: Get all questions configured to be asked to by the mandates analyzer.
+      operationId: GetQuestions
+      responses:
+        "200":
+          description: All questions configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionsGetAllResponse"
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "questions"
     post:
-      description: |
-        Creates a new question to be asked by the mandate analizer.
-      operationId: CreateQuestion
+      description: Creates a new question to be asked by the mandates analizer.
       requestBody:
         description: The question to create.
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/OperationsRequest"
+              $ref: "#/components/schemas/QuestionsCreateRequest"
       responses:
         "201":
-          description: no content.
+          description: question created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/identifierResponse"
+
         "400":
           description: Application error.
           content:
@@ -48,27 +86,29 @@ paths:
               example: |-
                 {
                     "code": "internal_server_error",
-                    "message": "could not predict status"
+                    "message": "interval server error"
                 }
       tags:
-        - "stream"
-  /stand-in/predict:
-    post:
-      operationId: Prediction
-      requestBody:
-        description: The message to consume.
+        - "questions"
+  /mandates/questions/{question_id}:
+    description: Removes a question.
+    parameters:
+      - in: path
+        name: question_id
+        schema:
+          type: integer
         required: true
+        description: Question identifier.
+    put:
+      description: Updates a question.
+      requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PredictionRequest"
+              $ref: "#/components/schemas/QuestionsCreateRequest"
       responses:
         "200":
-          description: The status predicted.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PredictionResponse"
+          description: Question updated successfully.
         "400":
           description: Application error.
           content:
@@ -80,7 +120,7 @@ paths:
                     "code": "bad_request",
                     "message": "EOF"
                 }
-        "422":
+        "500":
           description: Application error.
           content:
             application/json:
@@ -88,8 +128,25 @@ paths:
                 $ref: "#/components/schemas/Error"
               example: |-
                 {
-                    "code": "unprocessable_entity",
-                    "message": "invalid value"
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "questions"
+    delete:
+      responses:
+        "200":
+          description: Question removed.
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "EOF"
                 }
         "500":
           description: Application error.
@@ -100,10 +157,306 @@ paths:
               example: |-
                 {
                     "code": "internal_server_error",
-                    "message": "could not predict status"
+                    "message": "interval server error"
                 }
       tags:
-        - "prediction"
+        - "questions"
+
+  /mandates/releases:
+    get:
+      description: Get all releases.
+      responses:
+        "200":
+          description: Get all resources.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleasesGetAllResponse"
+                      
+      tags:
+        - "releases"
+    post:
+      description: Create a release resource.
+      requestBody:
+        description: Request message.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleasesCreateRequest"
+      responses:
+        "201":
+          description: New release created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/identifierResponse"
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "EOF"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "releases"
+  /mandates/releases/{release_id}:
+    description: Removes a release resource.
+    parameters:
+      - in: path
+        name: release_id
+        description: Release identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+    delete:
+      responses:
+        "204":
+          description: Release removed.
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "EOF"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "releases"
+  /mandates/releases/{release_id}/analyze:
+    parameters:
+      - in: path
+        name: release_id
+        description: Release identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+    post:
+      description: Starts an analisis for all mandates related to a release.
+      responses:
+        "200":
+          description: Release analisis started successfully.
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "invalid release_id"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "releases"
+  /mandates/releases/{release_id}/domains:
+    parameters:
+      - in: path
+        name: release_id
+        description: Release identifier.
+        schema:
+          type: integer
+        required: true
+    get:
+      description: Get all domains (mandates) configured.
+      responses:
+        "200":
+          description: All domains.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainsGetAllRequest"
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "invalid release_id"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "domains (mandates)"
+    post:
+      description: Create a new domain (mandate) resource.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DomainCreateRequest"
+      responses:
+        "201":
+          description: Domain (mandate) created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/identifierResponse"
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "EOF"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "domains (mandates)"
+  /mandates/releases/{release_id}/domains/{domain_id}:
+    parameters:
+      - in: path
+        name: release_id
+        description: Release identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+      - in: path
+        name: domain_id
+        description: Domain identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+    delete:
+      description: Removes a domain.
+      responses:
+        "200":
+          description: Domain removed.
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "invalid release_id"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - "domains (mandates)"
+  /mandates/releases/{release_id}/analysis:
+    parameters:
+      - in: path
+        name: release_id
+        description: Release identifier.
+        schema:
+          type: integer
+        required: true
+        example: 1
+    get:
+      description: Gets all analyses made to a release.
+      responses:
+        "200":
+          description: All analyses made.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysesGetAllResponse"
+        "400":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "bad_request",
+                    "message": "invalid release_id"
+                }
+        "500":
+          description: Application error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example: |-
+                {
+                    "code": "internal_server_error",
+                    "message": "interval server error"
+                }
+      tags:
+        - analyses
+        
 components:
   schemas:
     Error:
@@ -115,200 +468,171 @@ components:
         message:
           type: string
           description: represents the error message.
-    EntryMode:
-      type: string
-      enum:
-        - "chip"
-        - "magnetic_stripe"
-        - "contactless_chip"
-        - "credential_on_file"
-        - "manual"
-        - "chip_card_data_unreadable"
-        - "electronic_commerce"
-        - "unknown"
-      x-enum-values:
-        chip: 2
-        magnetic_stripe: 3
-        contactless_chip: 4
-        credential_on_file: 5
-        manual: 6
-        chip_card_data_unreadable: 7
-        electronic_commerce: 8
-        unknown: 9
-      x-enum-varname: intValue
-      description: represents the card entry mode.
-    Site:
-      type: string
-      description: represents the Meli site where the authorization came from.
-      enum:
-        - "MLB"
-    Amounts:
+    AuditsFields:
       type: object
-      required:
-        - "transaction"
-      description: represents the amounts involved in authorization.
+      description: represents the audit fields.
       properties:
-        transaction:
-          type: object
-          required:
-            - "total"
-            - "decimal_digits"
-          description: represents the transaction amount.
-          properties:
-            total:
-              type: integer
-              format: int64
-              example: 9900
-              description: represents the total amount including the decimal part, for example, for amount 99.00 must have a value of 9900.
-            decimal_digits:
-              type: integer
-              format: int32
-              example: 2
-              description: represents the number of decimal digits implicit in the total amount.
-    CardNetwork:
-      type: string
-      enum:
-        - "visa"
-      description: represents the card network name the autorization came from.
-    PredictedStatus:
-      type: string
-      enum:
-        - "approved"
-        - "declined"
-      description: represents the predicted status for authorization.
-    OperationsRequest:
+        created_at:
+          type: string
+          description: represents the date and time when the resource was created.
+          example: "Fri, 08 Nov 2024 23:55:49 GMT"
+        updated_at:
+            type: string
+            description: represents the date and time when the resource was updated.
+            example: "Fri, 08 Nov 2024 23:55:49 GMT"
+        deleted_at:
+          type: string
+          description: represents the date and time when the resource was deleted.
+          example: Fri, 08 Nov 2024 23:55:49 GMT
+    QuestionsCreateRequest:
       type: object
-      description: represents the message to consume from the transactor app operation stream.
+      description: represents the message to create a question.
       required:
-        - "msg"
+        - "name"
+        - "prompt"
+        - "question"
+        - "yes_or_no"
       properties:
-        msg:
-          type: object
+        name:
+          type: string
           description: represents the message for contained in the stream.
-          required:
-            - "value"
-          properties:
-            value:
-              type: object
-              description: represents the authorization message.
-              required:
-                - "arrival_date"
-                - "operation"
-                - "operation_result"
-                - "card_network"
-                - "site"
-              properties:
-                arrival_date:
-                  type: string
-                  format: date-time
-                  description: represents the date and time when the authorization occurred.
-                operation:
-                  type: object
-                  description: represents the authorization request processed by transactor app.
-                  required:
-                    - "id"
-                    - "card"
-                    - "card_acceptor"
-                    - "installments"
-                    - "amounts"
-                    - "flags"
-                  properties:
-                    id:
-                      type: string
-                      example: 01a759f5-7bfd-49a7-8cd3-f473e0713985
-                      description: represents the authorization identifier.
-                    card:
-                      type: object
-                      description: represents the card information.
-                      required:
-                        - "number_id"
-                      properties:
-                        number_id:
-                          type: string
-                          example: "DEUYYWNMLAEGYBFBHVNGMLKS"
-                          description: represents the card identifier.
-                    card_acceptor:
-                      type: object
-                      description: represents the card acceptor (merchant) information.
-                      required:
-                        - "entry_mode"
-                      properties:
-                        entry_mode:
-                          $ref: "#/components/schemas/EntryMode"
-                    installments:
-                      type: object
-                      description: represents the information about installments (if applicable).
-                      required:
-                        - "quantity"
-                      properties:
-                        quantity:
-                          type: integer
-                          example: 1
-                          description: represents the number of installments.
-                    amounts:
-                      $ref: "#/components/schemas/Amounts"
-                    flags:
-                      type: array
-                      description: represents additional attributes of authorization such as flow and if it is a recurring payment authorization.
-                      items:
-                        type: string
-                        example: "recurring_payment"
-                operation_result:
-                  type: object
-                  description: represents the response processed by transactor app.
-                  required:
-                    - "status"
-                  properties:
-                    status:
-                      type: string
-                      example: "approved"
-                      description: represents the status for the authorization sent to card network.
-                card_network:
-                  type: string
-                  example: "visa"
-                  description: represents the card network name where the autorization response will be sent.
-                site:
-                  $ref: "#/components/schemas/Site"
-    PredictionRequest:
-      type: object
-      required:
-        - "operation_id"
-        - "card_number_id"
-        - "arrival_date"
-        - "amounts"
-        - "card_network"
-        - "site"
-        - "entry_mode"
-        - "is_installment"
-        - "is_recurrent_payment"
-      properties:
-        operation_id:
+          example: Fechas
+        prompt:
           type: string
-          example: 01a759f5-7bfd-49a7-8cd3-f473e0713985
-          description: represents the authorization identifier.
-        card_number_id:
+          description: represents the prompt used to configure the LLM (Large Language Model).
+          example: ""
+        question:
           type: string
-        arrival_date:
-          type: string
-          format: date-time
-        amounts:
-          $ref: "#/components/schemas/Amounts"
-        card_network:
-          $ref: "#/components/schemas/CardNetwork"
-        site:
-          $ref: "#/components/schemas/Site"
-        entry_mode:
-          $ref: "#/components/schemas/EntryMode"
-        is_installment:
+          description: represents the question to ask to the mandate (insight domain).
+          example: Cuales son las fechas importantes en este documento?
+        yes_or_no:
           type: boolean
-        is_recurrent_payment:
-          type: boolean
-    PredictionResponse:
+          description: indicates if the question answr must be 'yes' or 'no'.
+          example: false
+    identifierResponse:
       type: object
-      required:
-        - "status"
+      description: represents a message to a new resource created.
       properties:
+        id:
+          type: integer
+          example: 1
+          description: represents the recently created resource identifier.
+    QuestionsGetAllResponse:
+      type: array
+      description: All questions configured.
+      items:
+        type: object
+        allOf: 
+          - $ref: "#/components/schemas/QuestionsCreateRequest"
+          - $ref: "#/components/schemas/AuditsFields"
+    ReleasesCreateRequest:
+      type: object
+      description: represents the message to create a release resource.
+      properties:
+        name:
+          type: string
+          description: represents the name of the release
+          example: Octubre 2024
+    ReleasesCreateResponse:
+      type: object
+      description: represents the information returned when creating a release.
+      properties:
+        id:
+          type: integer
+          description: represents the new release identifier recently created.
+          example: 1
+    ReleasesGetAllResponse:
+      type: array
+      description: represents a message to get all releases.
+      items:
+        type: object
+        allOf:
+          - $ref: "#/components/schemas/ReleasesCreateRequest"
+          - $ref: "#/components/schemas/AuditsFields"
+    Brand:
+      type: string
+      description: represents the cardnetwork name related to the domain
+      enum:
+        - visa
+        - mastercard
+    DomainCreateRequest:
+      type: object
+      description: represents a message to create a new domain (mandate).
+      properties:
+        name:
+          type: string
+          description: represents the name of the domain (mandate).
+          example: mastercard m an9824 en us
+        brand:
+          $ref: "#/components/schemas/Brand"
+    DomainsGetAllRequest:
+      type: array
+      items:
+        type: object
+        allOf:
+          - $ref: "#/components/schemas/DomainCreateRequest"
+          - $ref: "#/components/schemas/AuditsFields"
+    Analysis:
+      type: object
+      description: represents an analisis made to a release of mandates.
+      allOf:
+        - $ref: "#/components/schemas/AuditsFields"
+      properties:
+        id:
+          type: integer
+          description: represents the analysis identifier.
+          example: 1
+        releases_id:
+          type: integer
+          description: represents the release identifier.
+          example: 1
         status:
-          $ref: "#/components/schemas/PredictedStatus"
-
+          type: string
+          description: |-
+            represents the status of the analysis. All analysis presents one of
+            three status depending of the life cycle it is.
+          enum:
+            - started
+            - failed
+            - finished
+        release_date:
+          type: string
+          description: represents the release date of mandates.
+          example: Octubre 2024
+        result:
+          type: array
+          items:
+            type: object
+            properties:
+              questions:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: represents field name of the question.
+                      example: Documento
+                    answer:
+                      type: string
+                      description: represents the answer of the question with the field name in this object.
+              brand:
+                $ref: "#/components/schemas/Brand"
+              file_name:
+                type: string
+                description: represents title of the file loaded into the domain (mandate) of the analyzed release.
+                example: October 2024 and January 2025 Global Technical Letter and Summary of Impacts Now Available
+              file_url:
+                type: string
+                description: represents tge file url of the file loaded (mandate).
+                example: https://drive.google.com/file/d/xxxx/view?usp=drive_link
+              asistant_url:
+                type: string
+                description: represents the asistant chat url to chat with the mandate document.
+                example: https://insights-webchat.adminml.com/webchat/example
+    AnalysesGetAllResponse:
+      type: array
+      items:
+        $ref: "#/components/schemas/Analysis"
+        
 x-original-swagger-version: "2.0"
