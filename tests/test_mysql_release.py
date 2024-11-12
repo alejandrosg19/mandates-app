@@ -27,11 +27,11 @@ class TestReleaseRepository(unittest.TestCase):
         """Test the call to the repository to get all releases"""
         # Arrange
         releases_expected = [
-            Release(1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+            Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.fetchall.return_value = [
-            (1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
+            (1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
 
         # Act
@@ -70,13 +70,12 @@ class TestReleaseRepository(unittest.TestCase):
         """Test the call to the repository to get a releases by id"""
         # Arrange
         releases_expected = Release(
-            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.fetchone.return_value = (
             1,
             "name",
-            "visa",
             datetime(2024, 1, 1),
             datetime(2024, 1, 9),
             None,
@@ -130,7 +129,7 @@ class TestReleaseRepository(unittest.TestCase):
         """Test the call to the repository to add a releases"""
         # Arrange
         releases = Release(
-            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = True
 
@@ -146,7 +145,7 @@ class TestReleaseRepository(unittest.TestCase):
         and a connection error occurs"""
         # Arrange
         releases = Release(
-            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = False
 
@@ -161,7 +160,7 @@ class TestReleaseRepository(unittest.TestCase):
         and a repository error occurs"""
         # Arrange
         releases_expected = Release(
-            1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+            1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
         self.connection_mock.is_connected.return_value = True
         self.cursor_mock.execute.side_effect = connector.Error("Simulated MySQL error")
@@ -232,7 +231,7 @@ class TestReleaseRepository(unittest.TestCase):
         self.repository_mock.update(
             1,
             Release(
-                1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
             ),
         )
 
@@ -251,7 +250,7 @@ class TestReleaseRepository(unittest.TestCase):
             self.repository_mock.update(
                 1,
                 Release(
-                    1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                    1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
                 ),
             )
 
@@ -269,7 +268,7 @@ class TestReleaseRepository(unittest.TestCase):
             self.repository_mock.update(
                 1,
                 Release(
-                    1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                    1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
                 ),
             )
 
@@ -287,7 +286,7 @@ class TestReleaseRepository(unittest.TestCase):
             self.repository_mock.update(
                 1,
                 Release(
-                    1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
+                    1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
                 ),
             )
 

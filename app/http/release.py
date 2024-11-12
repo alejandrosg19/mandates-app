@@ -50,11 +50,11 @@ class ReleaseBlueprint:
             """Create endpoint, used to create a new releases."""
             data = flask.request.json
             try:
-                new_release_id = self.releases_service.create_releases(data["name"], data["brand"])
+                new_release_id = self.releases_service.create_releases(data["name"])
             except repository.RepositoryError:
                 return "", 500
 
-            return str(new_release_id), 201
+            return {"id": new_release_id}, 201
 
         @self.blueprint.route("/<int:releases_id>/analyze", methods=["POST"])
         def analyze_releases(releases_id: int):

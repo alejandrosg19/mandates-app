@@ -2,7 +2,6 @@
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
-import typing
 
 from mysql import connector
 from typing_extensions import override
@@ -20,7 +19,7 @@ class ReleaseRepository(AbstractReleaseRepository):
         self.connection = connection
 
     @override
-    def find_all(self) -> typing.List[domain.Release]:
+    def find_all(self) -> list[domain.Release]:
         cursor = None
         try:
             self.connection.connect()
@@ -28,7 +27,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """SELECT id, name, brand, created_at, updated_at, deleted_at
+            query = """SELECT id, name, created_at, updated_at, deleted_at
                         FROM releases
                         WHERE deleted_at IS NULL"""
 
@@ -43,12 +42,11 @@ class ReleaseRepository(AbstractReleaseRepository):
                 domain.Release(
                     id,
                     name,
-                    brand,
                     created_at,
                     updated_at,
                     deleted_at,
                 )
-                for id, name, brand, created_at, updated_at, deleted_at in all_rows
+                for id, name, created_at, updated_at, deleted_at in all_rows
             ]
             return releases
 
@@ -71,7 +69,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = """SELECT id, name, brand, created_at, updated_at, deleted_at
+            query = """SELECT id, name, created_at, updated_at, deleted_at
                         FROM releases
                         WHERE id=%s AND deleted_at IS NULL"""
 
@@ -86,10 +84,9 @@ class ReleaseRepository(AbstractReleaseRepository):
             releases = domain.Release(
                 id=row[0],
                 name=row[1],
-                brand=row[2],
-                created_at=row[3],
-                updated_at=row[4],
-                deleted_at=row[5],
+                created_at=row[2],
+                updated_at=row[3],
+                deleted_at=row[4],
             )
 
             return releases
@@ -112,10 +109,10 @@ class ReleaseRepository(AbstractReleaseRepository):
                 raise repository.RepositoryError("Database connection error")
 
             cursor = self.connection.cursor()
-            query = "INSERT INTO releases (name, brand, created_at) VALUES (%s, %s, %s)"
+            query = "INSERT INTO releases (name, created_at) VALUES (%s, %s)"
             now = dt.datetime.now(dt.timezone.utc)
 
-            cursor.execute(query, (releases.name, releases.brand, now))
+            cursor.execute(query, (releases.name, now))
             self.connection.commit()
 
             return cursor.lastrowid
@@ -169,7 +166,7 @@ class ReleaseRepository(AbstractReleaseRepository):
 
             cursor = self.connection.cursor()
             query = """UPDATE releases
-                          SET name=%s, brand=%s, updated_at=%s
+                          SET name=%s, updated_at=%s
                         WHERE id=%d
                           AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
@@ -177,7 +174,6 @@ class ReleaseRepository(AbstractReleaseRepository):
                 query,
                 (
                     releases.name,
-                    releases.brand,
                     now,
                     releases_id,
                 ),

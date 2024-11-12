@@ -1,0 +1,2 @@
+ALTER TABLE questions 
+MODIFY COLUMN question VARCHAR(1000);

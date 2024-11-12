@@ -1,0 +1,51 @@
+# type: ignore[no-untyped-def]
+# pylint: disable=W0212
+"""Test cases for MandateService"""
+
+import unittest
+from unittest.mock import Mock, MagicMock
+
+from app.application import mandate
+from app.domain.question import Question
+from app.domain.insight_domain import InsightDomain
+
+
+class TestMandateService(unittest.TestCase):
+    """Test cases for MandateService"""
+
+    def setUp(self):
+        assistant_mock = Mock()
+        analysis_service_mock = Mock()
+        releases_repository_mock = Mock()
+        domain_repository_mock = Mock()
+        question_repository_mock = Mock()
+        drive_client_mock = Mock()
+        self.service_mock = mandate.Service(assistant_mock,
+                                            analysis_service_mock,
+                                            releases_repository_mock,
+                                            domain_repository_mock,
+                                            question_repository_mock,
+                                            drive_client_mock)
+        self.service_mock.create_conversation = MagicMock(return_value='mock_conversation_id')
+        self.service_mock.ask_question = MagicMock(return_value='mock_answer')
+        self.service_mock.get_domain_file = MagicMock(return_value={'name': 'mock_name', 'file_id': 'mock_file_id'})
+        self.service_mock.read_file_from_drive = MagicMock(return_value='mock_file_content \n mock_file_id')
+
+    def test_get_all_domains(self):
+        """Test get_all_domains"""
+        # Arrange
+        domains = [InsightDomain(1, 1, 'mock_name', "visa", None, None, None)]
+        questions = [Question(1, 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
+
+        # Act
+        results = self.service_mock._analize(domains, questions)
+        print(results)
+
+        # Assert
+        self.assertEqual(results, [{'questions': [{
+            'name': 'mock_question',
+            'answer': 'mock_answer'}],
+            'brand': 'visa',
+            'file_name': 'mock_file_content ',
+            'file_url': ' mock_file_id',
+            'assistant_url': 'https://generative-ai.adminml.com/web-chat?domain=mock_name'}])

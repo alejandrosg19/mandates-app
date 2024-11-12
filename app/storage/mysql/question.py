@@ -2,7 +2,6 @@
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
-import typing
 
 from mysql import connector
 from typing_extensions import override  # type: ignore[attr-defined]
@@ -20,7 +19,7 @@ class QuestionRepository(AbstractQuestionRepository):
         self.connection = connection
 
     @override
-    def find_all(self) -> typing.List[Question]:
+    def find_all(self) -> list[Question]:
         cursor = None
         try:
             self.connection.connect()
@@ -114,9 +113,7 @@ class QuestionRepository(AbstractQuestionRepository):
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(query, (now, id))
             if cursor.rowcount == 0:
-                raise repository.NotFoundError(
-                    f"no question with id={id} was found"
-                )
+                raise repository.NotFoundError(f"no question with id={id} was found")
 
             self.connection.commit()
 
@@ -157,9 +154,7 @@ class QuestionRepository(AbstractQuestionRepository):
                 ),
             )
             if cursor.rowcount == 0:
-                raise repository.NotFoundError(
-                    f"no question with id={id} was found"
-                )
+                raise repository.NotFoundError(f"no question with id={id} was found")
 
             self.connection.commit()
 

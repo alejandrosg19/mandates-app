@@ -2,7 +2,6 @@
 # pylint: disable=C0103, W0622
 """This module defines the abstract class for the analysis repository"""
 
-import typing
 from abc import ABC, abstractmethod
 
 import app.domain.analysis as domain
@@ -12,13 +11,11 @@ class AbstractAnalysisRepository(ABC):
     """Defines all operations that can be performed for mandate analisis analysis"""
 
     @abstractmethod
-    def find_all_by_releases_id(self, releases_id: int) -> typing.List[domain.Analysis]:
+    def find_all_by_releases_id(self, releases_id: int) -> list[domain.Analysis]:
         """Finds all analysis in the repository"""
 
     @abstractmethod
-    def find_by_id_and_releases_id(
-        self, id: str, releases_id: int
-    ) -> domain.Analysis:
+    def find_by_id_and_releases_id(self, id: str, releases_id: int) -> domain.Analysis:
         """Finds all analysis in the repository"""
 
     @abstractmethod

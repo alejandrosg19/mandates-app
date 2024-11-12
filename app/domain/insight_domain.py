@@ -13,6 +13,7 @@ class InsightDomain:
     insight_domain_id: int
     releases_id: int
     name: str
+    brand: str
     created_at: Optional[datetime]
     updated_at: Optional[datetime]
     deleted_at: Optional[datetime]
@@ -23,6 +24,7 @@ class InsightDomain:
         _insight_domain_id = int(obj.get("insight_domain_id"))
         _releases_id = int(obj.get("releases_id"))
         _name = str(obj.get("name"))
+        _brand = str(obj.get("brand"))
         _created_at: Optional[datetime] = (
             datetime.fromisoformat(obj["created_at"])
             if isinstance(obj.get("created_at"), str)
@@ -42,6 +44,7 @@ class InsightDomain:
             _insight_domain_id,
             _releases_id,
             _name,
+            _brand,
             _created_at,
             _updated_at,
             _deleted_at,

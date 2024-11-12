@@ -114,7 +114,7 @@ def load() -> Configuration:
     config_reader = config.Config()
     configuration = json.loads(config_reader.read("configuration"))
 
-    if configuration is None:
+    if configuration == "":
         raise ValueError("Configuration file is empty")
 
     app_config = Configuration.from_dict(configuration)

@@ -1,14 +1,10 @@
 # type: ignore[attr-defined]
-# pylint: disable=R0902
-# pylint: disable=R0913
+# pylint: disable=R0902, R0913, E1136
 """Class for mandates analize"""
-
-import typing
 
 from app.application import analysis
 from app.domain.insight_domain import InsightDomain
 from app.domain.question import Question
-from app.domain.release import Release
 from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
@@ -113,10 +109,9 @@ class Service:
         if yes_no_prompt:
             lower_answer = answer.lower()
             answer_yes = (
-                lower_answer.startswith(
-                    "sí") or lower_answer.startswith(
-                        "si") or lower_answer.startswith(
-                            "yes")
+                lower_answer.startswith("sí") or
+                lower_answer.startswith("si") or
+                lower_answer.startswith("yes")
             )
             return "Sí" if answer_yes else "No"
 
@@ -124,9 +119,8 @@ class Service:
 
     def _analize(
         self,
-        releases: Release,
-        domains: typing.List[InsightDomain],
-        questions: typing.List[Question],
+        domains: list[InsightDomain],
+        questions: list[Question],
     ):
         """Asks questions in the domain"""
         data = []
@@ -142,33 +136,34 @@ class Service:
 
         for domain in domains:
             try:
-                domain_result: typing.Dict[str, str] = {}
+                domain_result: dict[str, str] = {}
+                domain_result["questions"] = []
                 conversation_id = self.create_conversation(
                     domain_name=domain.name, llm=llm_config
                 )
 
                 for question in questions:
-                    domain_result[question.name] = self.ask_question(
+                    question_results = {
+                        "name": question.name,
+                        "answer": self.ask_question(
                         conversation_id,
                         question.question,
                         question.prompt,
                         question.yes_or_no,
-                    )
+                        )
+                    }
+                    domain_result["questions"].append(question_results)
+                    domain_result["brand"] = domain.brand
 
                 file_info = self.get_domain_file(domain.name)
-                brand = releases.brand
-                if domain.name.startswith("mastercard") or domain.name.startswith("m"):
-                    brand = "mastercard"
 
                 content = self.read_file_from_drive(file_info["file_id"]).split("\n")
 
-                domain_result["brand"] = brand
-                domain_result["file_name"] = content[0].replace('Title: ', '')
-                domain_result["file_url"] = content[1].replace('url: ', '')
+                domain_result["file_name"] = content[0].replace("Title: ", "")
+                domain_result["file_url"] = content[1].replace("url: ", "")
                 domain_result["assistant_url"] = (
                     f"https://generative-ai.adminml.com/web-chat?domain={domain.name}"
                 )
-                domain_result["date"] = releases.name
 
                 data.append(domain_result)
             except assistants.AIAssistantError as assistant_error:
@@ -182,10 +177,10 @@ class Service:
         releases = self.releases_repository.find_by_id(releases_id)
         domains = self.domain_repository.find_all_by_releases_id(releases_id)
         questions = self.question_repository.find_all()
-        empty_list: typing.List[typing.Dict[str, str]] = []
+        empty_list: list[dict[str, str]] = []
         self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
         try:
-            result = self._analize(releases, domains, questions)
+            result = self._analize(domains, questions)
             self.analysis_service.update_analysis(
                 analyze_id, releases_id, "finished", result
             )

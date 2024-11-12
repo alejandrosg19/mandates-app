@@ -56,7 +56,6 @@ class TestAnalysisService(unittest.TestCase):
         mock_releases = Release(
             id=1,
             name="releases_1",
-            brand="mastercard",
             created_at=datetime(2024, 1, 1),
             updated_at=datetime(2024, 1, 1),
             deleted_at=None,
@@ -73,8 +72,7 @@ class TestAnalysisService(unittest.TestCase):
                     updated_at=datetime(2023, 10, 1, 12, 0),
                     deleted_at=None,
                 ),
-                releases_date=datetime(2024, 1, 1),
-                brand="mastercard",
+                release_name="releases_1",
             ),
             AnalysisExtended(
                 Analysis(
@@ -86,8 +84,7 @@ class TestAnalysisService(unittest.TestCase):
                     updated_at=datetime(2023, 10, 1, 12, 0),
                     deleted_at=None,
                 ),
-                releases_date=datetime(2024, 1, 1),
-                brand="mastercard",
+                release_name="releases_1",
             ),
             AnalysisExtended(
                 Analysis(
@@ -99,8 +96,7 @@ class TestAnalysisService(unittest.TestCase):
                     updated_at=datetime(2023, 10, 1, 12, 0),
                     deleted_at=None,
                 ),
-                releases_date=datetime(2024, 1, 1),
-                brand="mastercard",
+                release_name="releases_1",
             ),
         ]
         self.mock_repository.find_all_by_releases_id.return_value = mock_analysis
@@ -111,9 +107,55 @@ class TestAnalysisService(unittest.TestCase):
         self.mock_repository.find_all_by_releases_id.assert_called_once_with(1)
 
         # Assert
-        self.assertEqual(analysis[0].get("brand"), expected_analysis[0].brand)
         self.assertEqual(
-            analysis[0].get("releases_date"), expected_analysis[0].releases_date
+            analysis[0].get("release_name"), expected_analysis[0].release_name
+        )
+
+    def test_get_last_analysis(self):
+        """Test the call to the repository to get all analysis"""
+        # Arrange
+
+        mock_analysis = [
+            Analysis(
+                id="id_1",
+                releases_id=1,
+                status="active",
+                results='[{"key": "value", "key2": "value2"}]',
+                created_at=datetime(2023, 10, 1, 10, 0),
+                updated_at=datetime(2023, 10, 1, 12, 0),
+                deleted_at=None,
+            )
+        ]
+        mock_releases = Release(
+            id=1,
+            name="releases_1",
+            created_at=datetime(2024, 1, 1),
+            updated_at=datetime(2024, 1, 1),
+            deleted_at=None,
+        )
+
+        expected_analysis = AnalysisExtended(
+            Analysis(
+                id="id_1",
+                releases_id=1,
+                status="active",
+                results='[{"key": "value", "key2": "value2"}]',
+                created_at=datetime(2023, 10, 1, 10, 0),
+                updated_at=datetime(2023, 10, 1, 12, 0),
+                deleted_at=None,
+            ),
+            release_name="releases_1",
+        )
+        self.mock_repository.find_all_by_releases_id.return_value = mock_analysis
+        self.mock_repository_releases.find_by_id.return_value = mock_releases
+
+        # Act
+        analysis = self.service.get_last_analysis(1)
+        self.mock_repository.find_all_by_releases_id.assert_called_once_with(1)
+
+        # Assert
+        self.assertEqual(
+            analysis.get("release_name"), expected_analysis.release_name
         )
 
     def test_get_analysis_by_id_and_releases_id(self):
@@ -131,7 +173,6 @@ class TestAnalysisService(unittest.TestCase):
         mock_releases = Release(
             id=1,
             name="releases_1",
-            brand="mastercard",
             created_at=datetime(2024, 1, 2),
             updated_at=datetime(2024, 1, 9),
             deleted_at=datetime(2024, 2, 1),
@@ -139,8 +180,7 @@ class TestAnalysisService(unittest.TestCase):
 
         mock_analysis_extended_expected = AnalysisExtended(
             mock_analysis,
-            datetime(2024, 1, 2),
-            "mastercard",
+            "releases_1",
         )
 
         self.mock_repository.find_by_id_and_releases_id.return_value = mock_analysis
@@ -150,9 +190,8 @@ class TestAnalysisService(unittest.TestCase):
         analysis = self.service.get_analysis_by_id_and_releases_id("id_1", 1)
 
         # Assert
-        self.assertEqual(analysis.get("brand"), mock_analysis_extended_expected.brand)
         self.assertEqual(
-            analysis.get("releases_date"), mock_analysis_extended_expected.releases_date
+            analysis.get("release_name"), mock_analysis_extended_expected.release_name
         )
 
     def test_create_analysis(self):

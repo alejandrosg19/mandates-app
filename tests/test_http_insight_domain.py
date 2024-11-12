@@ -3,6 +3,7 @@
 """Test cases for InsightDomainBlueprint"""
 
 import unittest
+import json
 from unittest.mock import patch, Mock
 from app import create_app
 from app.storage import repository
@@ -79,11 +80,11 @@ class TestInsightDomainBlueprint(unittest.TestCase):
         self.mock_insight_domain_service.create_domain.return_value = 1
 
         # Act
-        response = self.client.post('mandates/releases/1/domains', json={"name": "Domain 1"})
+        response = self.client.post('mandates/releases/1/domains', json={"name": "Domain 1", "brand": "visa"})
 
         # Assert
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.data.decode('utf-8'), "1")
+        self.assertEqual(json.loads(response.data.decode('utf-8').rstrip('\n')), {"id": 1})
 
     def test_create_error(self):
         """Test to create a new insight domain when there is an error"""
