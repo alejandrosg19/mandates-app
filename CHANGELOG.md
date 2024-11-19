@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2024-11-19
+
+### Added
+
+- Order releases in descending mode to show first the last added item.
+
 ## [0.2.0] - 2024-11-11
 
 ### Changed
