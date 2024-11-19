@@ -29,7 +29,8 @@ class ReleaseRepository(AbstractReleaseRepository):
             cursor = self.connection.cursor()
             query = """SELECT id, name, created_at, updated_at, deleted_at
                         FROM releases
-                        WHERE deleted_at IS NULL"""
+                        WHERE deleted_at IS NULL
+                        ORDER BY created_at desc"""
 
             cursor.execute(query)
 
