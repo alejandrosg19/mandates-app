@@ -40,7 +40,7 @@ def test_create_app(mock_load,
 
     # Arrange
     mock_load.return_value = Configuration(
-        MagicMock(), Storage(MySQL("cluster", "schema")), MagicMock()
+        MagicMock(), Storage(MySQL("cluster", "schema")), MagicMock(), MagicMock()
     )
     mock_mysql_connection.return_value = MagicMock()
     mock_ai_assistant.return_value = MagicMock()

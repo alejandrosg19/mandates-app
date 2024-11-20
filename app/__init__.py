@@ -114,7 +114,8 @@ def create_app():
         releases_repository,
         insight_domain_repository,
         question_repository,
-        drive_client
+        drive_client,
+        configuration.llm.__dict__,
     )
 
     releases_bp = release.ReleaseBlueprint(

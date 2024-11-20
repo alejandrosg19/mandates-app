@@ -49,6 +49,7 @@ class Service:
         domain_repository: AbstractInsightDomainRepository,
         question_repository: AbstractQuestionRepository,
         drive_client,
+        llm_config
     ) -> None:
         self.assistant = assistant
         self.releases_repository = releases_repository
@@ -56,6 +57,7 @@ class Service:
         self.domain_repository = domain_repository
         self.question_repository = question_repository
         self.drive_client = drive_client
+        self.llm_config = llm_config
 
     def chat_with_prompt(
         self, conversation_id: str, question: str, additional_prompt: str
@@ -124,22 +126,13 @@ class Service:
     ):
         """Asks questions in the domain"""
         data = []
-        llm_config = {
-            "type": "chat-open-ai",
-            "model": "gpt-4o",
-            "temperature": 0.4,
-            "top_p": 1,
-            "frequency_penalty": 0.5,
-            "presence_penalty": 0.5,
-            "max_tokens": 4000,
-        }
 
         for domain in domains:
             try:
                 domain_result: dict[str, str] = {}
                 domain_result["questions"] = []
                 conversation_id = self.create_conversation(
-                    domain_name=domain.name, llm=llm_config
+                    domain_name=domain.name, llm=self.llm_config
                 )
 
                 for question in questions:
@@ -174,7 +167,6 @@ class Service:
 
     def analyze(self, analyze_id: str, releases_id: int) -> None:
         """Analizes all mandates related to the given releases"""
-        releases = self.releases_repository.find_by_id(releases_id)
         domains = self.domain_repository.find_all_by_releases_id(releases_id)
         questions = self.question_repository.find_all()
         empty_list: list[dict[str, str]] = []

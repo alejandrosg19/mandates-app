@@ -40,7 +40,9 @@ class TaskBlueprint:
             self.mandate_service.analyze(id, releases_id)
             worker.send_success_task_result(task_token)
         except Exception as generic_error:
-            worker.send_error_task_result(task_token, str(generic_error))
+            error_details = str(generic_error.__dict__)
+            worker.send_error_task_result(task_token, error_details)
+            logger.error("error while analyzing: %s", error_details)
 
     def register_routes(self) -> None:
         """Registers all routes"""
