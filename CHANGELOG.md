@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2024-11-20
+
+### Fix
+
+- Lowercase assistants url for direct access to chat with document.
+
 ## [0.3.0] - 2024-11-19
 
 ### Added

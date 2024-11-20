@@ -162,7 +162,7 @@ class Service:
                 domain_result["file_name"] = content[0].replace("Title: ", "")
                 domain_result["file_url"] = content[1].replace("url: ", "")
                 domain_result["assistant_url"] = (
-                    f"https://generative-ai.adminml.com/web-chat?domain={domain.name}"
+                    f"https://generative-ai.adminml.com/web-chat?domain={domain.name.lower()}"
                 )
 
                 data.append(domain_result)
