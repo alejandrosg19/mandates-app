@@ -88,12 +88,40 @@ class InsightService:
 
 
 @dataclass
+class LLM:
+    """This class represents a LLM configuration"""
+
+    type: str
+    model: str
+    temperature: float
+    top_p: float
+    frequency_penalty: float
+    presence_penalty: float
+    max_tokens: int
+
+    @staticmethod
+    def from_dict(obj: dict) -> "LLM":
+        """Converts a dictionary to a LLM object"""
+
+        _type = str(obj.get("type"))
+        _model = str(obj.get("model"))
+        _temperature = float(obj.get("temperature"))
+        _top_p = float(obj.get("top_p"))
+        _frequency_penalty = float(obj.get("frequency_penalty"))
+        _presence_penalty = float(obj.get("presence_penalty"))
+        _max_tokens = int(obj.get("max_tokens"))
+
+        return LLM(_type, _model, _temperature, _top_p, _frequency_penalty, _presence_penalty, _max_tokens)
+
+
+@dataclass
 class Configuration:
     """This class represents a Configuration object"""
 
     worker: Worker
     storage: Storage
     insight_service: InsightService
+    llm: LLM
 
     @staticmethod
     def from_dict(obj: dict) -> "Configuration":
@@ -102,11 +130,12 @@ class Configuration:
         _storage = Storage.from_dict(obj.get("storage")) if obj.get("storage") else None
         _insight_service = InsightService.from_dict(
             obj.get("insight_service")) if obj.get("insight_service") else None
+        _llm = LLM.from_dict(obj.get("llm")) if obj.get("llm") else None
 
         if _worker is None or _storage is None or _insight_service is None:
             raise ValueError("worker, storage and insight_service must be provided")
 
-        return Configuration(_worker, _storage, _insight_service)
+        return Configuration(_worker, _storage, _insight_service, _llm)
 
 
 def load() -> Configuration:
