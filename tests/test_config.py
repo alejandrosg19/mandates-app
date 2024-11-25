@@ -32,6 +32,15 @@ class TestConfig(unittest.TestCase):
                 "read_timeout": 1,
                 "retry_delay": 1,
                 "retry_count": 1
+            },
+            "llm": {
+                "type": "chat-open-ai",
+                "model": "gpt-4o-mini",
+                "temperature": 0,
+                "top_p": 1,
+                "frequency_penalty": 0,
+                "presence_penalty": 0,
+                "max_tokens": 4000
             }
         }
         expected_response = config.Configuration(
@@ -43,7 +52,16 @@ class TestConfig(unittest.TestCase):
                 "user_name",
                 1,
                 1,
-                1))
+                1),
+            config.LLM(
+                "chat-open-ai",
+                "gpt-4o-mini",
+                0,
+                1,
+                0,
+                0,
+                4000,
+            ))
 
         # Act
         mysql = config.Configuration.from_dict(data)
@@ -63,7 +81,16 @@ class TestConfig(unittest.TestCase):
                                   "user_name",
                                   1,
                                   1,
-                                  1))
+                                  1),
+            config.LLM(
+                "chat-open-ai",
+                "gpt-4o-mini",
+                0,
+                1,
+                0,
+                0,
+                4000,
+            ))
         mock_reader = mock_config.return_value
         mock_reader.read.return_value = json.dumps({
             "worker": {
@@ -83,6 +110,15 @@ class TestConfig(unittest.TestCase):
                 "read_timeout": 1,
                 "retry_delay": 1,
                 "retry_count": 1
+            },
+            "llm": {
+                "type": "chat-open-ai",
+                "model": "gpt-4o-mini",
+                "temperature": 0,
+                "top_p": 1,
+                "frequency_penalty": 0,
+                "presence_penalty": 0,
+                "max_tokens": 4000
             }
         })
 

@@ -20,12 +20,14 @@ class TestMandateService(unittest.TestCase):
         domain_repository_mock = Mock()
         question_repository_mock = Mock()
         drive_client_mock = Mock()
+        llm_config_mock = Mock()
         self.service_mock = mandate.Service(assistant_mock,
                                             analysis_service_mock,
                                             releases_repository_mock,
                                             domain_repository_mock,
                                             question_repository_mock,
-                                            drive_client_mock)
+                                            drive_client_mock,
+                                            llm_config_mock)
         self.service_mock.create_conversation = MagicMock(return_value='mock_conversation_id')
         self.service_mock.ask_question = MagicMock(return_value='mock_answer')
         self.service_mock.get_domain_file = MagicMock(return_value={'name': 'mock_name', 'file_id': 'mock_file_id'})
