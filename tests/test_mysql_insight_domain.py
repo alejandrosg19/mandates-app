@@ -29,7 +29,7 @@ class TestInsightDomainRepository(unittest.TestCase):
             )
         ]
 
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.fetchall.return_value = [
             (1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
@@ -39,19 +39,6 @@ class TestInsightDomainRepository(unittest.TestCase):
 
         # Assert
         self.assertEqual(insight_domain_expected, insight_domain_resulted)
-
-    def test_find_all_connection_error(self):
-        """Test the call to the repository to get all insight domains and
-        raise an error when the connection is not established"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.find_all()
-
-        # Assert
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_find_all_error(self):
         """Test the call to the repository to get all insight domains and
@@ -75,7 +62,7 @@ class TestInsightDomainRepository(unittest.TestCase):
                 1, 1, "name", "mastercard", datetime(2024, 1, 1), datetime(2024, 1, 9), None
             )
         ]
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.fetchall.return_value = [
             (1, 1, "name", "mastercard", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
@@ -85,18 +72,6 @@ class TestInsightDomainRepository(unittest.TestCase):
 
         # Assert
         self.assertEqual(insight_domain_expected, insight_domain_resulted)
-
-    def test_find_all_by_releases_id_connection_error(self):
-        """Test the call to the repository to get all insight domains by releases id and
-        raise an error when the connection is not established"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.find_all_by_releases_id(1)
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_find_all_by_releases_id_error(self):
         """Test the call to the repository to get all insight domains by releases id and
@@ -117,7 +92,7 @@ class TestInsightDomainRepository(unittest.TestCase):
         insight_domain = InsightDomain(
             1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
 
         # Act
         self.repository_mock.add(insight_domain)
@@ -125,21 +100,6 @@ class TestInsightDomainRepository(unittest.TestCase):
         # Assert
         self.cursor_mock.execute.assert_called_once()
         self.cursor_mock.close.assert_called_once()
-
-    def test_add_connection_error(self):
-        """Test the call to the repository to add a insight domain
-        and raise an error when the connection is not established"""
-        # Arrange
-        insight_domain_expected = InsightDomain(
-            1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
-        )
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.add(insight_domain_expected)
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_add_error(self):
         """Test the call to the repository to add a insight domain
@@ -162,7 +122,7 @@ class TestInsightDomainRepository(unittest.TestCase):
     def test_remove_success(self):
         """Test the call to the repository to remove a insight domain"""
         # Arrange
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.rowcount = 1
 
         # Act
@@ -171,18 +131,6 @@ class TestInsightDomainRepository(unittest.TestCase):
         # Assert
         self.cursor_mock.execute.assert_called_once()
         self.cursor_mock.close.assert_called_once()
-
-    def test_remove_connection_error(self):
-        """Test the call to the repository to remove a insight domain
-        and raise an error when the connection is not established"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.remove(1, 1)
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_remove_not_found_error(self):
         """Test the call to the repository to remove a insight domain
@@ -215,7 +163,7 @@ class TestInsightDomainRepository(unittest.TestCase):
     def test_update_success(self):
         """Test the call to the repository to update a insight domain"""
         # Arrange
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.rowcount = 1
 
         # Act
@@ -230,23 +178,6 @@ class TestInsightDomainRepository(unittest.TestCase):
         # Assert
         self.cursor_mock.execute.assert_called_once()
         self.cursor_mock.close.assert_called_once()
-
-    def test_update_connection_error(self):
-        """Test the call to the repository to update a insight domain"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.update(
-                1,
-                1,
-                InsightDomain(
-                    1, 1, "name", "visa", datetime(2024, 1, 1), datetime(2024, 1, 9), None
-                ),
-            )
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_update_not_found_error(self):
         """Test the call to the repository to update a insight domain"""

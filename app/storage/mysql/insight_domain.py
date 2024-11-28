@@ -22,9 +22,8 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
     def find_all(self) -> list[domain.InsightDomain]:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, name, brand, created_at, updated_at, deleted_at
@@ -52,9 +51,7 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
             ]
             return insight_domains
 
-        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
-            raise error_to_raise
-        except Exception as mysql_error:
+        except connector.Error as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch insight domains"
             ) from mysql_error
@@ -66,9 +63,8 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
     def find_all_by_releases_id(self, releases_id: int) -> list[domain.InsightDomain]:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, name, brand, created_at, updated_at, deleted_at
@@ -106,9 +102,8 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
     def add(self, insight_domain: domain.InsightDomain) -> int:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = "INSERT INTO domains (releases_id, name, brand, created_at) VALUES (%s, %s, %s, %s)"
@@ -138,9 +133,8 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
     def remove(self, insight_domain_id: int, releases_id: int) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE domains
@@ -155,8 +149,6 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
 
             self.connection.commit()
 
-        except repository.NotFoundError:
-            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
@@ -175,9 +167,8 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
     ) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE domain
@@ -203,8 +194,6 @@ class InsightDomainRepository(AbstractInsightDomainRepository):
 
             self.connection.commit()
 
-        except repository.NotFoundError:
-            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(

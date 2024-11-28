@@ -29,7 +29,7 @@ class TestReleaseRepository(unittest.TestCase):
         releases_expected = [
             Release(1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.fetchall.return_value = [
             (1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
@@ -39,19 +39,6 @@ class TestReleaseRepository(unittest.TestCase):
 
         # Assert
         self.assertEqual(releases_expected, releases_resulted)
-
-    def test_find_all_connection_error(self):
-        # pylint: disable=R0801
-        """Test the call to the repository to get all releases
-        and a connection error occurs"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.find_all()
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_find_all_error(self):
         """Test the call to the repository to get all releases
@@ -72,7 +59,7 @@ class TestReleaseRepository(unittest.TestCase):
         releases_expected = Release(
             1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.fetchone.return_value = (
             1,
             "name",
@@ -86,18 +73,6 @@ class TestReleaseRepository(unittest.TestCase):
 
         # Assert
         self.assertEqual(releases_expected, releases_resulted)
-
-    def test_find_by_id_connection_error(self):
-        """Test the call to the repository to get a releases by id
-        and a connection error occurs"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.find_by_id(1)
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_find_by_id_not_found_error(self) -> None:
         """Test the call to the repository to get a releases by id
@@ -131,7 +106,7 @@ class TestReleaseRepository(unittest.TestCase):
         releases = Release(
             1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
         )
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
 
         # Act
         self.repository_mock.add(releases)
@@ -139,21 +114,6 @@ class TestReleaseRepository(unittest.TestCase):
         # Assert
         self.cursor_mock.execute.assert_called_once()
         self.cursor_mock.close.assert_called_once()
-
-    def test_add_connection_error(self):
-        """Test the call to the repository to add a releases
-        and a connection error occurs"""
-        # Arrange
-        releases = Release(
-            1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
-        )
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.add(releases)
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_add_error(self):
         """Test the call to the repository to add a releases
@@ -174,7 +134,7 @@ class TestReleaseRepository(unittest.TestCase):
     def test_remove_success(self):
         """Test the call to the repository to remove a releases"""
         # Arrange
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.rowcount = 1
 
         # Act
@@ -183,17 +143,6 @@ class TestReleaseRepository(unittest.TestCase):
         # Assert
         self.cursor_mock.execute.assert_called_once()
         self.cursor_mock.close.assert_called_once()
-
-    def test_remove_connection_error(self):
-        """Test the call to the repository to remove a releases
-        and a connection error occurs"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.remove(1)
-
-        # Act and Assert
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_remove_not_found_error(self):
         """Test the call to the repository to remove a releases
@@ -224,7 +173,7 @@ class TestReleaseRepository(unittest.TestCase):
     def test_update_success(self):
         """Test the call to the repository to update a releases"""
         # Arrange
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.rowcount = 1
 
         # Act
@@ -238,23 +187,6 @@ class TestReleaseRepository(unittest.TestCase):
         # Assert
         self.cursor_mock.execute.assert_called_once()
         self.cursor_mock.close.assert_called_once()
-
-    def test_update_connection_error(self):
-        """Test the call to the repository to update a releases
-        and a connection error occurs"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act and Assert
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository_mock.update(
-                1,
-                Release(
-                    1, "name", datetime(2024, 1, 1), datetime(2024, 1, 9), None
-                ),
-            )
-
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_update_not_found_error(self):
         """Test the call to the repository to update a releases

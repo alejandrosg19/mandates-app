@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.3] - 2024-11-28
+
+### Fix
+
+- Fix MySQL reconnections everytime that may cause http latency, reusing the connection if it is already open.
+
 ## [0.3.2] - 2024-11-20
 
 ### Fix

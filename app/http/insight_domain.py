@@ -14,10 +14,8 @@ class InsightDomainBlueprint:
     def __init__(
         self,
         insight_domain_service: insight_domain.Service,
-        releases_blueprint: flask.Blueprint,
     ):
         self.insight_domain_service = insight_domain_service
-        self.releases_blueprint = releases_blueprint
 
         # Create the Blueprint
         self.blueprint = flask.Blueprint("insight_domain", __name__)
@@ -28,8 +26,7 @@ class InsightDomainBlueprint:
     def register_routes(self):
         """Registers all routes"""
 
-        @self.releases_blueprint.route("/<int:releases_id>/domains", methods=["GET"])
-        @self.blueprint.route("/", methods=["GET"])
+        @self.blueprint.route("/<int:releases_id>/domains", methods=["GET"])
         def list_all(releases_id: int):
             """Lists all insight domains"""
             try:
@@ -38,8 +35,7 @@ class InsightDomainBlueprint:
                 return "", 500
             return insight_domains, 200
 
-        @self.releases_blueprint.route("/<int:releases_id>/domains", methods=["POST"])
-        @self.blueprint.route("/", methods=["POST"])
+        @self.blueprint.route("/<int:releases_id>/domains", methods=["POST"])
         def create(releases_id: int):
             """Create endpoint, used to create a new insight domain"""
             data = flask.request.json
@@ -49,10 +45,7 @@ class InsightDomainBlueprint:
                 return "", 500
             return {"id": new_insight_domain_id}, 201
 
-        @self.releases_blueprint.route(
-            "/<int:releases_id>/domains/<int:id>", methods=["DELETE"]
-        )
-        @self.blueprint.route("/", methods=["DELETE"])
+        @self.blueprint.route("/<int:releases_id>/domains/<int:id>", methods=["DELETE"])
         def remove(id: int, releases_id: int):
             """Remove endpoint, used to remove an insight domain."""
             try:
