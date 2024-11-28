@@ -22,9 +22,8 @@ class QuestionRepository(AbstractQuestionRepository):
     def find_all(self) -> list[Question]:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """SELECT id, name, question, prompt, yes_or_no,
@@ -54,8 +53,6 @@ class QuestionRepository(AbstractQuestionRepository):
             ]
             return questions
 
-        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
-            raise error_to_raise
         except Exception as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch questions"
@@ -68,9 +65,8 @@ class QuestionRepository(AbstractQuestionRepository):
     def add(self, question: Question) -> int:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """INSERT INTO questions (name, question, prompt, yes_or_no, created_at)
@@ -88,7 +84,7 @@ class QuestionRepository(AbstractQuestionRepository):
             )
             self.connection.commit()
 
-            return int(cursor.lastrowid) if cursor.lastrowid else 0
+            return int(cursor.lastrowid)
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
@@ -102,9 +98,8 @@ class QuestionRepository(AbstractQuestionRepository):
     def remove(self, id: int) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE questions
@@ -117,8 +112,6 @@ class QuestionRepository(AbstractQuestionRepository):
 
             self.connection.commit()
 
-        except repository.NotFoundError as not_found_error:
-            raise not_found_error
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
@@ -132,9 +125,8 @@ class QuestionRepository(AbstractQuestionRepository):
     def update(self, id: int, question: Question) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE questions
@@ -158,8 +150,6 @@ class QuestionRepository(AbstractQuestionRepository):
 
             self.connection.commit()
 
-        except repository.NotFoundError as not_found_error:
-            raise not_found_error
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
