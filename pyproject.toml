@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "bari_ai_mandates_app"
-version = "0.1.5"
+version = "0.3.3"
 description = ""
 authors = [
     "cescobedo <cosme.escobedo@mercadolibre.com.mx>",
@@ -60,7 +60,7 @@ black = ">=24.8.0,<25.0.0"
 
 [[tool.poetry.source]]
 name = "meli"
-url = "https://pypi.artifacts.furycloud.io/simple/"
+url = "https://pypi.artifacts.furycloud.io/"
 
 
 [build-system]

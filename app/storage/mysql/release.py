@@ -22,9 +22,8 @@ class ReleaseRepository(AbstractReleaseRepository):
     def find_all(self) -> list[domain.Release]:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """SELECT id, name, created_at, updated_at, deleted_at
@@ -51,9 +50,7 @@ class ReleaseRepository(AbstractReleaseRepository):
             ]
             return releases
 
-        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
-            raise error_to_raise
-        except Exception as mysql_error:
+        except connector.Error as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch releases"
             ) from mysql_error
@@ -65,9 +62,8 @@ class ReleaseRepository(AbstractReleaseRepository):
     def find_by_id(self, releases_id: int) -> domain.Release:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """SELECT id, name, created_at, updated_at, deleted_at
@@ -91,8 +87,7 @@ class ReleaseRepository(AbstractReleaseRepository):
             )
 
             return releases
-        except repository.NotFoundError:
-            raise
+
         except connector.Error as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch releases"
@@ -105,9 +100,8 @@ class ReleaseRepository(AbstractReleaseRepository):
     def add(self, releases: domain.Release) -> int:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = "INSERT INTO releases (name, created_at) VALUES (%s, %s)"
@@ -130,9 +124,8 @@ class ReleaseRepository(AbstractReleaseRepository):
     def remove(self, releases_id: int) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE releases
@@ -146,8 +139,7 @@ class ReleaseRepository(AbstractReleaseRepository):
                 )
 
             self.connection.commit()
-        except repository.NotFoundError:
-            raise
+
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
@@ -161,9 +153,8 @@ class ReleaseRepository(AbstractReleaseRepository):
     def update(self, releases_id: int, releases: domain.Release) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE releases
@@ -186,8 +177,6 @@ class ReleaseRepository(AbstractReleaseRepository):
 
             self.connection.commit()
 
-        except repository.NotFoundError:
-            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(

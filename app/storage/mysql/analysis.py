@@ -27,9 +27,8 @@ class AnalysisRepository(AbstractAnalysisRepository):
     def find_all_by_releases_id(self, releases_id: int) -> list[domain.Analysis]:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, status, results, created_at, updated_at, deleted_at
@@ -56,9 +55,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
             ]
             return analysis
 
-        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
-            raise error_to_raise
-        except Exception as mysql_error:
+        except connector.Error as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch analysis"
             ) from mysql_error
@@ -70,9 +67,8 @@ class AnalysisRepository(AbstractAnalysisRepository):
     def find_by_id_and_releases_id(self, id: str, releases_id: int) -> domain.Analysis:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError()
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """SELECT id, releases_id, status, results, created_at, updated_at, deleted_at
@@ -95,9 +91,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
                 deleted_at=row[6],
             )
 
-        except repository.NotFoundError:
-            raise
-        except Exception as mysql_error:
+        except connector.Error as mysql_error:
             raise repository.RepositoryError(
                 "could not fetch analysis"
             ) from mysql_error
@@ -109,9 +103,8 @@ class AnalysisRepository(AbstractAnalysisRepository):
     def add(self, analysis: domain.Analysis) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """INSERT INTO analyses (id, releases_id, status, results, created_at)
@@ -141,9 +134,8 @@ class AnalysisRepository(AbstractAnalysisRepository):
     def remove(self, id: str, releases_id: int) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE analyses
@@ -159,9 +151,7 @@ class AnalysisRepository(AbstractAnalysisRepository):
 
             self.connection.commit()
 
-        except (repository.NotFoundError, repository.RepositoryError) as error_to_raise:
-            raise error_to_raise
-        except Exception as mysql_error:
+        except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(
                 "could not remove analysis"
@@ -174,9 +164,8 @@ class AnalysisRepository(AbstractAnalysisRepository):
     def update(self, id: str, releases_id: int, analysis: domain.Analysis) -> None:
         cursor = None
         try:
-            self.connection.connect()
             if not self.connection.is_connected():
-                raise repository.RepositoryError("Database connection error")
+                self.connection.connect()
 
             cursor = self.connection.cursor()
             query = """UPDATE analyses
@@ -205,8 +194,6 @@ class AnalysisRepository(AbstractAnalysisRepository):
 
             self.connection.commit()
 
-        except repository.NotFoundError:
-            raise
         except connector.Error as mysql_error:
             self.connection.rollback()
             raise repository.RepositoryError(

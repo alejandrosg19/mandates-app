@@ -36,7 +36,7 @@ class TestAnalysisRepository(unittest.TestCase):
                 None,
             )
         ]
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.fetchall.return_value = [
             ("id_1", 1, "active", [], datetime(2024, 1, 1), datetime(2024, 1, 9), None)
         ]
@@ -46,20 +46,6 @@ class TestAnalysisRepository(unittest.TestCase):
 
         # Assert
         self.assertEqual(analysis_expected, analysis_resulted)
-
-    def test_find_all_by_releases_id_no_connection(self):
-        """Test the call to the repository to get all analysis
-        and raise an error when the connection is not established"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-        self.connection_mock.cursor.close.return_value = Mock()
-
-        # Act
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository.find_all_by_releases_id(1)
-
-        # Assert
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_find_by_id_and_releases_id_success(self):
         """Test the call to the repository to get a analysis by id and releases id
@@ -75,7 +61,7 @@ class TestAnalysisRepository(unittest.TestCase):
             None,
         )
 
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.cursor_mock.fetchone.return_value = (
             "id_1",
             1,
@@ -92,24 +78,10 @@ class TestAnalysisRepository(unittest.TestCase):
         # Assert
         self.assertEqual(analysis_expected, analysis_resulted)
 
-    def test_find_by_id_and_releases_id_no_connection(self):
-        """Test the call to the repository to get a analysis by id and
-        releases id and raise an error when the connection is not established"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-        self.connection_mock.cursor.close.return_value = Mock()
-
-        # Act
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository.find_by_id_and_releases_id("id", 1)
-
-        # Assert
-        self.assertEqual(str(context.exception), "could not fetch analysis")
-
     def test_add_success(self):
         """Test the call to the repository to add a analysis"""
         # Arrange
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.connection_mock.cursor.return_value = self.cursor_mock
 
         # Act
@@ -127,29 +99,6 @@ class TestAnalysisRepository(unittest.TestCase):
 
         # Assert
         self.cursor_mock.close.assert_called_once()
-
-    def test_add_connection_error(self):
-        """Test the call to the repository to add a analysis
-        and raise an error when the connection is not established"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository.add(
-                Analysis(
-                    "id_1",
-                    1,
-                    "active",
-                    [],
-                    datetime(2024, 1, 1),
-                    datetime(2024, 1, 9),
-                    datetime(2024, 1, 9),
-                )
-            )
-
-        # Assert
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_add_mysql_error(self):
         """Test the call to the repository to add a analysis
@@ -179,7 +128,7 @@ class TestAnalysisRepository(unittest.TestCase):
     def test_remove_success(self):
         """Test the call to the repository to delete a analysis"""
         # Arrange
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.connection_mock.cursor.return_value = self.cursor_mock
         self.cursor_mock.rowcount = 1
 
@@ -188,19 +137,6 @@ class TestAnalysisRepository(unittest.TestCase):
 
         # Assert
         self.cursor_mock.close.assert_called_once()
-
-    def test_remove_connection_error(self):
-        """Test the call to the repository to delete a analysis
-        and raise an error when the connection is not established"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository.remove("id_1", 1)
-
-        # Assert
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_remove_not_found_error(self):
         """Test the call to the repository to delete a analysis
@@ -239,7 +175,7 @@ class TestAnalysisRepository(unittest.TestCase):
     def test_update_success(self):
         """Test the call to the repository to update a analysis"""
         # Arrange
-        self.connection_mock.is_connected.return_value = True
+        self.connection_mock.is_connected.return_value = False
         self.connection_mock.cursor.return_value = self.cursor_mock
 
         # Act
@@ -259,30 +195,6 @@ class TestAnalysisRepository(unittest.TestCase):
 
         # Assert
         self.cursor_mock.close.assert_called_once()
-
-    def test_update_connection_error(self):
-        """Test the call to the repository to update a analysis"""
-        # Arrange
-        self.connection_mock.is_connected.return_value = False
-
-        # Act
-        with self.assertRaises(repository.RepositoryError) as context:
-            self.repository.update(
-                "id_1",
-                1,
-                Analysis(
-                    "id_1",
-                    1,
-                    "active",
-                    [],
-                    datetime(2024, 1, 1),
-                    datetime(2024, 1, 9),
-                    datetime(2024, 1, 9),
-                ),
-            )
-
-        # Assert
-        self.assertEqual(str(context.exception), "Database connection error")
 
     def test_update_not_found_error(self):
         """Test the call to the repository to update a analysis

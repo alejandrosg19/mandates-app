@@ -105,7 +105,9 @@ def create_app():
             json.loads(base64.b64decode(credentials_secret)))
         drive_client = discovery.build('drive', 'v3', credentials=creds)
     except Exception as secret_error:
-        logger.error(f"Error getting secret: {secret_error}")
+        logger.error("Error getting secret GCP_CREDENTIALS", extra={
+            "tags": {"error": secret_error}})
+
         drive_client = None
 
     mandate_service = mandate.Service(
@@ -122,9 +124,7 @@ def create_app():
         releases_service, mandate_service, configuration.worker
     )
 
-    insight_dom_bp = insight_domain.InsightDomainBlueprint(
-        insight_domain_service, releases_bp.blueprint
-    )
+    insight_dom_bp = insight_domain.InsightDomainBlueprint(insight_domain_service)
     analysis_bp = analysis.AnalysisBlueprint(analysis_service)
 
     task_bp = task.TaskBlueprint(configuration.worker, mandate_service)
@@ -132,7 +132,7 @@ def create_app():
     # Active endpoints:
     app.register_blueprint(ping, url_prefix="/")
     app.register_blueprint(releases_bp.blueprint, url_prefix="/mandates/releases")
-    app.register_blueprint(insight_dom_bp.blueprint)
+    app.register_blueprint(insight_dom_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(analysis_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")
     app.register_blueprint(task_bp.blueprint)
