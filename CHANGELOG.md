@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Impprove assistants class.
+
 ## [0.3.3] - 2024-11-28
 
 ### Fix

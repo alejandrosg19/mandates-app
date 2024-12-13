@@ -1,9 +1,11 @@
-"""Tests for the AIAssistant class."""
-
 # pylint: disable=W0621
+# type: ignore[attr-defined]
+
+"""Tests for the AIAssistant class."""
 import unittest.mock
 
 import pytest
+from app.infra import assistants
 from app.infra.assistants import AIAssistant, AIAssistantError
 
 
@@ -16,8 +18,12 @@ def ai_assistant():
         mock_rest_client = unittest.mock.MagicMock()
         mock_new_restclient.return_value = mock_rest_client
         ai_assistant_instance = AIAssistant(
-            base_url="http://test-url", user_name="test_user", api_client="test_client",
-            retry_delay=1, retry_count=3, read_timeout=10
+            base_url="http://test-url",
+            user_name="test_user",
+            api_client="test_client",
+            retry_delay=1,
+            retry_count=3,
+            read_timeout=10,
         )
         yield ai_assistant_instance, mock_rest_client
 
@@ -37,7 +43,7 @@ def test_chat_success(ai_assistant):
     )
 
     # Assert
-    assert response == {"answer": "This is a test answer"}
+    assert response == "This is a test answer"
     mock_rest_client.post.assert_called_once()
 
 
@@ -61,7 +67,7 @@ def test_create_conversation_success(ai_assistant):
     ai_assistant_instance, mock_rest_client = ai_assistant
     mock_response = unittest.mock.MagicMock()
     mock_response.status_code = 201
-    mock_response.json.return_value = {"conversation_id": "test_conversation_id"}
+    mock_response.json.return_value = {"id": "test_conversation_id"}
     mock_rest_client.post.return_value = mock_response
 
     # Act
@@ -70,7 +76,7 @@ def test_create_conversation_success(ai_assistant):
     )
 
     # Assert
-    assert response == {"conversation_id": "test_conversation_id"}
+    assert response == "test_conversation_id"
     mock_rest_client.post.assert_called_once()
 
 
@@ -128,14 +134,18 @@ def test_get_domain_info_success(ai_assistant):
     ai_assistant_instance, mock_rest_client = ai_assistant
     mock_response = unittest.mock.MagicMock()
     mock_response.status_code = 200
-    mock_response.json.return_value = {"domain": "test_domain"}
+    mock_response.json.return_value = {
+        "sources": [{"extra_data": [{"doc_id": "123", "doc_name": "test"}]}]
+    }
     mock_rest_client.get.return_value = mock_response
 
     # Act
     response = ai_assistant_instance.get_domain_info(domain_name="test_domain")
 
     # Assert
-    assert response == {"domain": "test_domain"}
+    assert response == assistants.Domain(
+        [assistants.DomainSource([assistants.DomainExtraData("123", "test")])]
+    )
     mock_rest_client.get.assert_called_once()
 
 

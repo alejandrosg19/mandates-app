@@ -113,7 +113,6 @@ def create_app():
     mandate_service = mandate.Service(
         ai_assistant,
         analysis_service,
-        releases_repository,
         insight_domain_repository,
         question_repository,
         drive_client,

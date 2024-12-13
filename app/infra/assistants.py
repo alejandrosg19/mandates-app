@@ -1,9 +1,71 @@
+# type: ignore[no-untyped-def]
+# pylint: disable=E1136
 """AI Assistant fury"""
 
+from dataclasses import dataclass
 from melitk import restclient
 from melitk import logging
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class DomainExtraData:
+    """Extra data information for domain source. It contains file information uploaded to assistant domain"""
+
+    document_id: str
+    document_name: str
+
+    @staticmethod
+    def from_dict(obj: dict) -> "DomainExtraData":
+        """Converts a dict to a DomainExtraData class"""
+
+        _document_id = str(obj.get("doc_id"))
+        _document_name = str(obj.get("doc_name"))
+
+        return DomainExtraData(_document_id, _document_name)
+
+
+@dataclass
+class DomainSource:
+    """Source information for domains"""
+
+    extra_data: list[DomainExtraData]
+
+    @staticmethod
+    def from_dict(obj: dict) -> "DomainSource":
+        """Converts a dict to a DomainSource class"""
+
+        _extra_data = obj.get("extra_data")
+
+        if not _extra_data:
+            return DomainSource([])
+
+        all_extra_data = []
+        for extra_data in _extra_data:
+            all_extra_data.append(DomainExtraData.from_dict(extra_data))
+
+        return DomainSource(all_extra_data)
+
+
+@dataclass
+class Domain:
+    """Contains domain information"""
+
+    sources: list[DomainSource]
+
+    @staticmethod
+    def from_dict(obj: dict) -> "Domain":
+        """Converts a dict to a Domain class"""
+        _sources = obj.get("sources")
+        if not _sources:
+            return Domain([])
+
+        all_sources = []
+        for source in _sources:
+            all_sources.append(DomainSource.from_dict(source))
+
+        return Domain(all_sources)
 
 
 class AIAssistantError(Exception):
@@ -44,7 +106,7 @@ class AIAssistant:
         question: str,
         prompt=None,
         return_source_documents=False,
-    ) -> dict:
+    ) -> str:
         """Initiates a chat with the AI Assistant"""
         payload = {
             "question": question,
@@ -68,11 +130,11 @@ class AIAssistant:
             detail = json_response["detail"]
             raise AIAssistantError(f"{title}: {detail}")
 
-        return json_response
+        return str(json_response["answer"])
 
     def create_conversation(
         self, domain_name: str, use_history: bool, prompt: str, llm: dict
-    ) -> dict:
+    ) -> str:
         """Creates a conversation chat with the AI Assistant"""
         payload = {
             "domain": domain_name,
@@ -97,7 +159,7 @@ class AIAssistant:
             detail = json_response["detail"]
             raise AIAssistantError(f"{title}: {detail}")
 
-        return json_response
+        return json_response["id"]
 
     def create_domain(self, domain_name: str) -> None:
         """Creates an AI Assistant domain"""
@@ -114,7 +176,7 @@ class AIAssistant:
             detail = json_response["detail"]
             raise AIAssistantError(f"{title}: {detail}")
 
-    def get_domain_info(self, domain_name: str) -> dict:
+    def get_domain_info(self, domain_name: str) -> Domain:
         """Obtains an AI Assistant domain information"""
         chat_url = f"{self.base_url}/domains/{domain_name}"
 
@@ -126,9 +188,9 @@ class AIAssistant:
             detail = json_response["detail"]
             raise AIAssistantError(f"{title}: {detail}")
 
-        return json_response
+        return Domain.from_dict(json_response)
 
-    def delete_messages(self, conversation_id):
+    def delete_messages(self, conversation_id) -> None:
         """Deletes messages from a conversation"""
         messages_url = f"{self.base_url}/conversations/{conversation_id}/messages"
         response = self.rest_client.delete(messages_url, headers=self._http_headers)
