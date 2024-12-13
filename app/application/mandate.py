@@ -8,7 +8,6 @@ from app.domain.question import Question
 from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
-from app.storage.release import AbstractReleaseRepository
 
 
 class MandateAnalisisError(assistants.AIAssistantError):
@@ -45,54 +44,17 @@ class Service:
         self,
         assistant: assistants.AIAssistant,
         analysis_service: analysis.Service,
-        releases_repository: AbstractReleaseRepository,
         domain_repository: AbstractInsightDomainRepository,
         question_repository: AbstractQuestionRepository,
         drive_client,
-        llm_config
+        llm_config,
     ) -> None:
         self.assistant = assistant
-        self.releases_repository = releases_repository
         self.analysis_service = analysis_service
         self.domain_repository = domain_repository
         self.question_repository = question_repository
         self.drive_client = drive_client
         self.llm_config = llm_config
-
-    def chat_with_prompt(
-        self, conversation_id: str, question: str, additional_prompt: str
-    ) -> str:
-        """Initiates a chat with the AI Assistant"""
-        complete_prompt = Service._PROMPT % (additional_prompt)
-        response = self.assistant.chat(
-            conversation_id=conversation_id,
-            question=question,
-            prompt=complete_prompt,
-        )
-
-        return response["answer"]
-
-    def create_conversation(self, domain_name: str, llm: dict) -> str:
-        """Creates a conversation chat with the AI Assistant"""
-        yes_no_prompt = ""
-        complete_prompt = Service._PROMPT % (yes_no_prompt)
-        response = self.assistant.create_conversation(
-            domain_name=domain_name, use_history=True, prompt=complete_prompt, llm=llm
-        )
-
-        return response["id"]
-
-    def get_domain_file(self, domain_name: str) -> dict:
-        """Obtains an AI Assistant domain information"""
-        domain_info = self.assistant.get_domain_info(domain_name)
-        source = domain_info["sources"][0]
-        extra_data = source["extra_data"][0]
-        file_name = extra_data["doc_name"]
-        file_id = extra_data["doc_id"]
-        return {
-            "name": file_name,
-            "file_id": file_id,
-        }
 
     def ask_question(
         self,
@@ -102,11 +64,8 @@ class Service:
         yes_no_prompt: bool,
     ) -> str:
         """Asks a question to the AI Assistant"""
-        answer = self.chat_with_prompt(
-            conversation_id,
-            question,
-            additional_prompt,
-        )
+        complete_prompt = Service._PROMPT % (additional_prompt)
+        answer = self.assistant.chat(conversation_id, question, complete_prompt)
 
         if yes_no_prompt:
             lower_answer = answer.lower()
@@ -131,26 +90,27 @@ class Service:
             try:
                 domain_result: dict[str, str] = {}
                 domain_result["questions"] = []
-                conversation_id = self.create_conversation(
-                    domain_name=domain.name, llm=self.llm_config
+                conversation_id = self.assistant.create_conversation(
+                    domain.name, True, Service._PROMPT % (""), self.llm_config
                 )
 
                 for question in questions:
                     question_results = {
                         "name": question.name,
                         "answer": self.ask_question(
-                        conversation_id,
-                        question.question,
-                        question.prompt,
-                        question.yes_or_no,
-                        )
+                            conversation_id,
+                            question.question,
+                            question.prompt,
+                            question.yes_or_no,
+                        ),
                     }
                     domain_result["questions"].append(question_results)
                     domain_result["brand"] = domain.brand
 
-                file_info = self.get_domain_file(domain.name)
+                domain_info = self.assistant.get_domain_info(domain.name)
+                file_info = domain_info.sources[0].extra_data[0]
 
-                content = self.read_file_from_drive(file_info["file_id"]).split("\n")
+                content = self.read_file_from_drive(file_info.document_id).split("\n")
 
                 domain_result["file_name"] = content[0].replace("Title: ", "")
                 domain_result["file_url"] = content[1].replace("url: ", "")
