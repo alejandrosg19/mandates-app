@@ -113,6 +113,21 @@ class LLM:
 
         return LLM(_type, _model, _temperature, _top_p, _frequency_penalty, _presence_penalty, _max_tokens)
 
+@dataclass
+class MandateFolder:
+    """Represents the folder configurations for visa and mastercard. 
+    Members must contain the folder ID in google drive."""
+
+    visa: str
+    mastercard: str
+    
+    @staticmethod
+    def from_dict(obj: dict) -> "MandateFolder":
+        """Converts a dictionary to a MandateFolder"""
+        _visa = obj.get("visa")
+        _mastercard = obj.get("mastercard")
+
+        return MandateFolder(_visa, _mastercard)
 
 @dataclass
 class Configuration:
@@ -122,6 +137,7 @@ class Configuration:
     storage: Storage
     insight_service: InsightService
     llm: LLM
+    mandate_folder: MandateFolder
 
     @staticmethod
     def from_dict(obj: dict) -> "Configuration":
@@ -131,11 +147,12 @@ class Configuration:
         _insight_service = InsightService.from_dict(
             obj.get("insight_service")) if obj.get("insight_service") else None
         _llm = LLM.from_dict(obj.get("llm")) if obj.get("llm") else None
+        _mandate_folder = MandateFolder.from_dict(obj.get("mandate_folder")) if obj.get("mandate_folder") else None
 
-        if _worker is None or _storage is None or _insight_service is None:
+        if not _worker or not _storage or not _insight_service or not _llm or not _mandate_folder:
             raise ValueError("worker, storage and insight_service must be provided")
 
-        return Configuration(_worker, _storage, _insight_service, _llm)
+        return Configuration(_worker, _storage, _insight_service, _llm, _mandate_folder)
 
 
 def load() -> Configuration:

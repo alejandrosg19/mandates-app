@@ -2,13 +2,14 @@
 # pylint: disable=R0902, R0913, E1136
 """Class for mandates analize"""
 
+from googleapiclient import discovery
 from app.application import analysis
 from app.domain.insight_domain import InsightDomain
 from app.domain.question import Question
 from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
-
+from app.config import config
 
 class MandateAnalisisError(assistants.AIAssistantError):
     """Represents an error when an analisis of a mandate was not posible becasue of an error"""
@@ -46,15 +47,15 @@ class Service:
         analysis_service: analysis.Service,
         domain_repository: AbstractInsightDomainRepository,
         question_repository: AbstractQuestionRepository,
-        drive_client,
-        llm_config,
+        drive_client: discovery.Resource,
+        llm_config: config.LLM,
     ) -> None:
         self.assistant = assistant
         self.analysis_service = analysis_service
         self.domain_repository = domain_repository
         self.question_repository = question_repository
         self.drive_client = drive_client
-        self.llm_config = llm_config
+        self.llm_config = llm_config.__dict__
 
     def ask_question(
         self,

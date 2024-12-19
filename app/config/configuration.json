@@ -25,5 +25,9 @@
         "frequency_penalty": 0,
         "presence_penalty": 0,
         "max_tokens": 4000
+    },
+    "mandate_folder": {
+        "visa": "",
+        "mastercard": "1c6DfB8CAbY59mKSjfjkGUiQGtDRXpLo0"
     }
 }

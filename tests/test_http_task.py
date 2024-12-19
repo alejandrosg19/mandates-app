@@ -15,9 +15,14 @@ class TestTaskBlueprint(unittest.TestCase):
 
     @patch("app.config.config.load")
     @patch("app._create_mysql_connection")
-    def setUp(self, mock_mysql_connection, mock_config_load):
+    @patch('melitk.secrets.client.SecretClient.get_secret')
+    @patch('app._create_drive_client')
+    def setUp(self, mock_drive_client, mock_get_secret, mock_mysql_connection, mock_config_load):
         mock_config_load.return_value = Mock()
         mock_mysql_connection.return_value = Mock()
+
+        mock_get_secret.return_value = "secret-value"
+        mock_drive_client.return_value = Mock()
 
         app = create_app()
 
@@ -49,3 +54,25 @@ class TestTaskBlueprint(unittest.TestCase):
 
         # Assert
         self.assertEqual(response.status_code, http_status.BAD_REQUEST)
+
+    @patch("app.infra.mastercard.upload_files")
+    def test_download_mastercard_files(self, mock_upload_files):
+        """Test /accept-task endpoint"""
+        # Arrange
+        mock_upload_files.return_value = None
+
+        # Act
+        response = self.client.post("/download-mastercard-files")
+
+        # Assert
+        self.assertEqual(response.status_code, http_status.NO_CONTENT)
+
+    def test_download_mastercard_files_fails(self):
+        """Test /accept-task endpoint"""
+        # Arrange
+
+        # Act
+        response = self.client.post("/download-mastercard-files")
+
+        # Assert
+        self.assertEqual(response.status_code, http_status.INTERNAL_SERVER_ERROR)

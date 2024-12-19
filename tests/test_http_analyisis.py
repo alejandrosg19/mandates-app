@@ -1,5 +1,5 @@
 # type: ignore[no-untyped-def]
-# pylint: disable=W0221
+# pylint: disable=W0221,R0913
 """Test cases for InsightDomainBlueprint"""
 
 import unittest
@@ -14,7 +14,9 @@ class TestAnalysisBlueprint(unittest.TestCase):
     @patch('app.config.config.load')
     @patch('app._create_mysql_connection')
     @patch('app.application.analysis.Service')
-    def setUp(self, mockAnaysisService, mock_create_mysql_connection, mock_config_load):
+    @patch('melitk.secrets.client.SecretClient.get_secret')
+    @patch('app._create_drive_client')
+    def setUp(self, mock_drive_client, mock_get_secret, mockAnaysisService, mock_create_mysql_connection, mock_config_load):
         """setUp for AnaysisBlueprint"""
 
         # Mock dependencies
@@ -25,6 +27,9 @@ class TestAnalysisBlueprint(unittest.TestCase):
 
         self.mock_analysis_service = Mock()
         mockAnaysisService.return_value = self.mock_analysis_service
+
+        mock_get_secret.return_value = "secret-value"
+        mock_drive_client.return_value = Mock()
 
         # Create app
         self.app = create_app()
