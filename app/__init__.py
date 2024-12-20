@@ -109,6 +109,8 @@ def create_app():
         gcp_credentials = secrets_client.get_secret("GOOGLE_CREDENTIALS")
         mastercard_user = secrets_client.get_secret("MASTERCARD_USER")
         mastercard_pwd = secrets_client.get_secret("MASTERCARD_PASSWORD")
+        visa_user = secrets_client.get_secret("VISA_USER")
+        visa_pwd = secrets_client.get_secret("VISA_PASSWORD")
     except Exception as secret_error:
         logger.error("Error getting secret", extra={
             "tags": {"error": secret_error}})
@@ -132,12 +134,21 @@ def create_app():
     insight_dom_bp = insight_domain.InsightDomainBlueprint(insight_domain_service)
     analysis_bp = analysis.AnalysisBlueprint(analysis_service)
 
-    mastercard_user_pwd = (mastercard_user, mastercard_pwd)
+    credentials = {
+        "mastercard": {
+            "user": mastercard_user,
+            "password": mastercard_pwd,
+        },
+        "visa": {
+            "user": visa_user,
+            "password": visa_pwd,
+        }
+    }
     task_bp = task.TaskBlueprint(
         configuration.worker,
         mandate_service,
         drive_client,
-        mastercard_user_pwd,
+        credentials,
         configuration.mandate_folder,
     )
 

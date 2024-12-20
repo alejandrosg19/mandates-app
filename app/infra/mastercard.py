@@ -8,13 +8,14 @@ import zipfile
 from typing import List
 from melitk import logging as meli_logging
 from googleapiclient import discovery
-from googleapiclient.http import MediaFileUpload
 from playwright.sync_api import (
     sync_playwright,
     APIRequestContext,
     BrowserContext,
     Page,
 )
+from app.infra import gdrive
+from app.infra import playwright
 
 
 logger = meli_logging.getLogger(__name__)
@@ -107,51 +108,6 @@ def _navigate_to_announcements(page: Page) -> Page:
     return page
 
 
-def _upload_file(
-    drive_service: discovery.Resource, file_name: str, file_path: str, parent_id: str=None
-) -> None:
-    """Upload a single file to Google Drive."""
-    file_metadata = {"name": file_name}
-    if parent_id:
-        file_metadata["parents"] = [parent_id]  # type: ignore
-
-    media = MediaFileUpload(file_path, resumable=True)
-    drive_service.files().create(body=file_metadata, media_body=media, fields="id").execute()
-
-
-def _create_folder(
-    drive_service: discovery.Resource, folder_name: str, parent_id: str=None
-) -> str:
-    """Create a folder in Google Drive."""
-    folder_metadata = {
-        "name": folder_name,
-        "mimeType": "application/vnd.google-apps.folder",
-    }
-    if parent_id:
-        folder_metadata["parents"] = [parent_id]  # type: ignore
-
-    folder = drive_service.files().create(body=folder_metadata, fields="id").execute()
-    return str(folder["id"])
-
-
-def _upload_folder(
-    drive_service: discovery.Resource, folder_path: str, parent_id: str=None
-) -> None:
-    """Recursively upload a folder to Google Drive."""
-    folder_name = os.path.basename(folder_path)
-
-    # Create the folder in Google Drive
-    folder_id = _create_folder(drive_service, folder_name, parent_id)
-
-    # Upload all files in the folder
-    for item in os.listdir(folder_path):
-        item_path = os.path.join(folder_path, item)
-        if os.path.isfile(item_path):
-            _upload_file(drive_service, item, item_path, folder_id)
-        elif os.path.isdir(item_path):
-            _upload_folder(drive_service, item_path, folder_id)
-
-
 def upload_files(
     drive_service: discovery.Resource,
     user_name: str, password: str,
@@ -162,11 +118,8 @@ def upload_files(
     """Uploads MasterCard files to Google Drive. A valid username and password must be provided."""
     downloaded_files = []
     download_dir = f"/tmp/{folder_name}"  # nosec
-    with sync_playwright() as playwright:
-        executable = "/usr/bin/chromium"
-        browser: BrowserContext = playwright.chromium.launch(executable_path=executable, args=["--database"]).new_context(
-            locale="es-ES", accept_downloads=True
-        )
+    with sync_playwright() as sync_p:
+        browser = playwright.get_context_browser(sync_p)
         logged_in_page = _login(browser, user_name, password)
         page = _navigate_to_announcements(logged_in_page)
         bundles = _get_announcements_urls(page.request, from_date, to_date)
@@ -178,4 +131,6 @@ def upload_files(
     logger.info("grouping files to folders")
     _group_announcements_by_folder(downloaded_files)
     logger.info("uploading to drive")
-    _upload_folder(drive_service, download_dir, parent_id=parent_folder_id)
+
+    created_folder_id = gdrive.upload_folder(drive_service, download_dir, parent_id=parent_folder_id)
+    logger.info("uploaded folder to drive", extra={"tags": {"folder_id": created_folder_id}})

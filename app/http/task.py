@@ -18,6 +18,7 @@ from googleapiclient import discovery
 from app.application import mandate
 from app.config import config
 from app.infra import mastercard
+from app.infra import visa
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +31,13 @@ class TaskBlueprint:
         worker_config: config.Worker,
         mandate_service: mandate.Service,
         drive_client: discovery.Resource,
-        user_pwd: (str, str),
+        credentials: dict,
         upload_folder: config.MandateFolder,
     ):
         self.worker_config = worker_config
         self.mandate_service = mandate_service
         self.drive_client = drive_client
-        self.user, self.pwd = user_pwd
+        self.credentials = credentials
         self.upload_folder = upload_folder
         # Crear el Blueprint
         self.blueprint = flask.Blueprint(
@@ -95,36 +96,49 @@ class TaskBlueprint:
                     status=HTTPStatus.BAD_REQUEST,
                 )
 
-        @self.blueprint.route("/download-mastercard-files", methods=["POST"])
-        def download_mastercard_files():
-            """Downloads mastercard files in the folder specifier. If none provided it downloads the
-            last month before the actual month"""
+        @self.blueprint.route("/download-files", methods=["POST"])
+        def download_files():
+            """Downloads mastercard files in the folder specified for de card network (card-network-name parameter).
+            If no folder is provided it downloads the last month before the actual month.
+
+            Example request: /download-files?card-network-name=mastercard&folder=2024-12"""
             folder = flask.request.args.get("folder")  # must be in format YYYY-MM
             from_date = None
             if folder:
-                from_date = datetime.datetime.strptime(
-                    f"{folder}-01", "%Y-%m-%d"
-                ).date()
+                from_date = datetime.datetime.strptime(f"{folder}-01", "%Y-%m-%d").date()
             else:
-                folder = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m")
-                from_date = datetime.datetime.strptime(
-                    f"{folder}-01", "%Y-%m-%d"
-                ).date() - relativedelta(months=1)
+                last_month = datetime.datetime.now(datetime.timezone.utc).date() - relativedelta(months=1)
+                folder = last_month.strftime("%Y-%m")
+                from_date = datetime.datetime.strptime(f"{folder}-01", "%Y-%m-%d").date()
 
             to_date = from_date + relativedelta(months=1) - relativedelta(days=1)
+            card_network_name = flask.request.args.get("card-network-name")
+            logger.info(
+                "downloading %s files",
+                card_network_name,
+                extra={"tags": {"from": from_date, "to": to_date}},
+            )
+            # upload funcs have same signature, if it changes then refactor this code.
+            upload_func = mastercard.upload_files
+            upload_folder = self.upload_folder.mastercard
+            creds = self.credentials[card_network_name]
+            if card_network_name == "visa":
+                upload_func = visa.upload_files
+                upload_folder = self.upload_folder.visa
+
             try:
-                mastercard.upload_files(
+                upload_func(
                     self.drive_client,
-                    self.user,
-                    self.pwd,
+                    creds["user"], creds["password"],
                     folder,
                     from_date,
                     to_date,
-                    self.upload_folder.mastercard,
+                    upload_folder,
                 )
             except Exception as exception:
                 logger.error(
-                    "an unexpected error has occurred", extra={"tags": {"folder": folder, "error": exception}}
+                    "an unexpected error has occurred",
+                    extra={"tags": {"folder": folder, "error": exception}},
                 )
                 return flask.Response(status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
