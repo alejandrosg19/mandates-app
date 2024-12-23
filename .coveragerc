@@ -1,3 +1,3 @@
 [run]
 source=app
-omit=tests/*, app/__main__.py, app/infra/mastercard.py
+omit=tests/*, app/__main__.py, app/infra/mastercard.py, app/infra/visa.py, app/infra/gdrive.py, app/infra/playwright.py

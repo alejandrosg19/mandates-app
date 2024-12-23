@@ -10,7 +10,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Impprove assistants class.
-- Add mastercard download files job. [`BARI-16349`](https://mercadolibre.atlassian.net/browse/BARI-16349)
+- Add mastercard download files job. [`BARI-16601`](https://mercadolibre.atlassian.net/browse/BARI-16601)
+- Add visa download files job. [`BARI-16602`](https://mercadolibre.atlassian.net/browse/BARI-16602)
 
 ## [0.3.3] - 2024-11-28
 
