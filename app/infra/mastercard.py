@@ -40,7 +40,8 @@ def _get_announcements_urls(request: APIRequestContext, from_date: datetime.date
     from_date_str = from_date.strftime("%Y-%m-%d")
     to_date_str = to_date.strftime("%Y-%m-%d")
     static_params = "fallback_to_enus=true&archived=excludeArchive&&date_filter.type=last_revised&labelkey=type_announce&"
-    static_params += "labelkey=type_bulletin_announce&page=1&rpp=20&sort.field=last_revised&sort.value=dec"
+    static_params += "labelkey=type_bulletin_announce&labelkey=ui_region_latinamerica_caribbean&labelkey=ui_region_all&"
+    static_params += "page=1&rpp=20&sort.field=last_revised&sort.value=dec"
     variable_params = f"date_filter.startValue={from_date_str}&date_filter.endValue={to_date_str}"
     url = f"https://trc-be-prod.mastercard.com/api/bundlelist?{static_params}&{variable_params}"
     bundle_json_to_process = request.get(url).json()
