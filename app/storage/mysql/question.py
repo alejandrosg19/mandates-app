@@ -1,4 +1,6 @@
+# type: ignore[misc]
 # pylint: disable=C0103, W0622
+# bandit: skip B608
 """AbstractQuestionRepository implementation for MySQL repository"""
 
 import datetime as dt
@@ -19,19 +21,27 @@ class QuestionRepository(AbstractQuestionRepository):
         self.connection = connection
 
     @override
-    def find_all(self) -> list[Question]:
+    def find_all(self, brand: str=None) -> list[Question]:
         cursor = None
         try:
             if not self.connection.is_connected():
                 self.connection.connect()
 
             cursor = self.connection.cursor()
-            query = """SELECT id, name, question, prompt, yes_or_no,
+
+            query_brand_part = ""
+            params = None
+            if brand is not None:
+                query_brand_part = "AND brand=%s"
+                params = [brand]
+
+            query = """SELECT id, brand, name, question, prompt, yes_or_no,
                               created_at, updated_at, deleted_at
                         FROM questions
-                        WHERE deleted_at IS NULL"""
+                        WHERE deleted_at IS NULL
+                        """ + query_brand_part
 
-            cursor.execute(query)
+            cursor.execute(query, params)
 
             all_rows = cursor.fetchall()
 
@@ -41,6 +51,7 @@ class QuestionRepository(AbstractQuestionRepository):
             questions = [
                 Question(
                     id,
+                    brand,
                     name,
                     question,
                     prompt,
@@ -49,7 +60,7 @@ class QuestionRepository(AbstractQuestionRepository):
                     updated_at,
                     deleted_at,
                 )
-                for id, name, question, prompt, yes_or_no, created_at, updated_at, deleted_at in all_rows
+                for id, brand, name, question, prompt, yes_or_no, created_at, updated_at, deleted_at in all_rows
             ]
             return questions
 
@@ -69,12 +80,13 @@ class QuestionRepository(AbstractQuestionRepository):
                 self.connection.connect()
 
             cursor = self.connection.cursor()
-            query = """INSERT INTO questions (name, question, prompt, yes_or_no, created_at)
-                            VALUES (%s, %s, %s, %s, %s)"""
+            query = """INSERT INTO questions (brand, name, question, prompt, yes_or_no, created_at)
+                            VALUES (%s, %s, %s, %s, %s, %s)"""
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(
                 query,
                 (
+                    question.brand,
                     question.name,
                     question.question,
                     question.prompt,
@@ -130,13 +142,14 @@ class QuestionRepository(AbstractQuestionRepository):
 
             cursor = self.connection.cursor()
             query = """UPDATE questions
-                          SET name=%s, question=%s, prompt=%s, yes_or_no=%s, updated_at=%s
+                          SET brand=%s, name=%s, question=%s, prompt=%s, yes_or_no=%s, updated_at=%s
                         WHERE id=%s
                           AND deleted_at IS NULL"""
             now = dt.datetime.now(dt.timezone.utc)
             cursor.execute(
                 query,
                 (
+                    question.brand,
                     question.name,
                     question.question,
                     question.prompt,

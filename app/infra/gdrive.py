@@ -1,4 +1,5 @@
-# pylint: disable=W0703,E1131,misc
+# type: ignore[misc]
+# pylint: disable=W0703,E1131
 """Google drive upload functionality"""
 
 import os

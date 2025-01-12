@@ -28,6 +28,7 @@ class TestQuestionRepository(unittest.TestCase):
         question_expected = [
             Question(
                 1,
+                "brand",
                 "name",
                 "question",
                 "prompt",
@@ -41,6 +42,7 @@ class TestQuestionRepository(unittest.TestCase):
         self.cursor_mock.fetchall.return_value = [
             (
                 1,
+                "brand",
                 "name",
                 "question",
                 "prompt",
@@ -76,6 +78,7 @@ class TestQuestionRepository(unittest.TestCase):
         # Arrange
         question = Question(
             1,
+            "brand",
             "name",
             "question",
             "prompt",
@@ -100,6 +103,7 @@ class TestQuestionRepository(unittest.TestCase):
         # Arrange
         question_expected = Question(
             1,
+            "brand",
             "name",
             "question",
             "prompt",
@@ -167,6 +171,7 @@ class TestQuestionRepository(unittest.TestCase):
             1,
             Question(
                 1,
+                "brand",
                 "name",
                 "question",
                 "prompt",
@@ -194,6 +199,7 @@ class TestQuestionRepository(unittest.TestCase):
                 1,
                 Question(
                     1,
+                    "brand",
                     "name",
                     "question",
                     "prompt",
@@ -219,6 +225,7 @@ class TestQuestionRepository(unittest.TestCase):
                 1,
                 Question(
                     1,
+                    "brand",
                     "name",
                     "question",
                     "prompt",

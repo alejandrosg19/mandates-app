@@ -48,7 +48,7 @@ class TaskBlueprint:
         self.register_routes()
 
     # Worker
-    def generate_mandates(self, task_token: str, releases_id: int) -> None:
+    def _analyze_mandates(self, task_token: str, releases_id: int) -> None:
         """Generate the analisis of mandates"""
         worker: WQWorker = new_workqueue_worker(self.worker_config.group)
         try:
@@ -72,7 +72,7 @@ class TaskBlueprint:
                 payload = flask.request.get_json()
                 task_token = payload["task_token"]
                 background_task = threading.Thread(
-                    target=self.generate_mandates, args=[task_token, releases_id]
+                    target=self._analyze_mandates, args=[task_token, releases_id]
                 )
                 background_task.start()
                 return flask.Response(
