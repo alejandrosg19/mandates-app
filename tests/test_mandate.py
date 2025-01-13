@@ -49,4 +49,4 @@ class TestMandateService(unittest.TestCase):
             'brand': 'visa',
             'file_name': 'mock_file_content ',
             'file_url': ' mock_file_id',
-            'assistant_url': 'https://generative-ai.adminml.com/web-chat?domain=mock_name'}])
+            'assistant_url': 'https://meli-gpt.adminml.com/c/new?provider=MeLi&model=mock_name'}])
