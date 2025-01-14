@@ -1,3 +1,4 @@
+# type: ignore[arg-type]
 # pylint: disable=R0902, C0103
 """This module contains the Question class"""
 
@@ -11,6 +12,7 @@ class Question:
     """This class represents a Question object"""
 
     id: int
+    brand: str
     name: str
     question: str
     prompt: str
@@ -22,7 +24,8 @@ class Question:
     @staticmethod
     def from_dict(obj: dict) -> "Question":
         """Converts a dictionary to a Question object"""
-        _id = convert_to_int(obj.get("id"))
+        _id = int(obj.get("id"))
+        _brand = str(obj.get("brand"))
         _name = str(obj.get("name"))
         _question = str(obj.get("question"))
         _prompt = str(obj.get("prompt"))
@@ -44,6 +47,7 @@ class Question:
         )
         return Question(
             _id,
+            _brand,
             _name,
             _question,
             _prompt,
@@ -52,10 +56,3 @@ class Question:
             _updated_at,
             _deleted_at,
         )
-
-
-def convert_to_int(value: typing.Optional[typing.Any]) -> int:
-    """Converts a value to an integer"""
-    if value is None:
-        raise ValueError("Value can not be None")
-    return int(value)

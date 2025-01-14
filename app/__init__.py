@@ -21,7 +21,7 @@ import app.application.question as app_question
 import app.application.release as app_releases
 
 from app.config import config
-from app.http import analysis, insight_domain, question, release, task
+from app.http import analysis, insight_domain, question, release, task, chat
 from app.http.ping import ping
 from app.infra import assistants
 from app.storage.mysql.analysis import AnalysisRepository
@@ -30,7 +30,6 @@ from app.storage.mysql.question import QuestionRepository
 from app.storage.mysql.release import ReleaseRepository
 
 logger = meli_logging.getLogger(__name__)
-
 
 def _create_mysql_connection(
     mysql_config: config.MySQL,
@@ -133,6 +132,7 @@ def create_app():
 
     insight_dom_bp = insight_domain.InsightDomainBlueprint(insight_domain_service)
     analysis_bp = analysis.AnalysisBlueprint(analysis_service)
+    chat_bp = chat.ChatBlueprint(ai_assistant, configuration.llm)
 
     credentials = {
         "mastercard": {
@@ -158,6 +158,7 @@ def create_app():
     app.register_blueprint(insight_dom_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(analysis_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")
+    app.register_blueprint(chat_bp.blueprint, url_prefix="/mandates/conversations")
     app.register_blueprint(task_bp.blueprint)
 
     return app

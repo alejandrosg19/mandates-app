@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Add mastercard download files job. [`BARI-16601`](https://mercadolibre.atlassian.net/browse/BARI-16601)
+- Add visa download files job. [`BARI-16602`](https://mercadolibre.atlassian.net/browse/BARI-16602)
+- Add brand to table questions.
+
 ### Fixed
 
 - Fix filters for mastercard url bundle files.
@@ -14,8 +20,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Impprove assistants class.
-- Add mastercard download files job. [`BARI-16601`](https://mercadolibre.atlassian.net/browse/BARI-16601)
-- Add visa download files job. [`BARI-16602`](https://mercadolibre.atlassian.net/browse/BARI-16602)
 
 ## [0.3.3] - 2024-11-28
 

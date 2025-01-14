@@ -5,9 +5,9 @@ services:
     platform: linux/arm64
     restart: always
     environment:
-      MYSQL_DATABASE: 'mandates'
-      MYSQL_ROOT_PASSWORD: 'toor'
+      MYSQL_DATABASE: "mandates"
+      MYSQL_ROOT_PASSWORD: "toor"
     ports:
-      - '3306:3306'
+      - "3306:3306"
     volumes:
-      - "./migrations/mysql/baritsmndt/20241108222010728_init_tables.sql:/docker-entrypoint-initdb.d/init_schema.sql"
+      - "./.local/setup_db.sql:/docker-entrypoint-initdb.d/init_schema.sql"

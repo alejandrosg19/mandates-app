@@ -1,6 +1,6 @@
 # type: ignore[attr-defined]
 # pylint: disable=R0902, R0913, E1136
-"""Class for mandates analize"""
+"""Class for mandate analisis"""
 
 from googleapiclient import discovery
 from app.application import analysis
@@ -96,6 +96,9 @@ class Service:
                 )
 
                 for question in questions:
+                    if domain.brand != question.brand:
+                        continue
+
                     question_results = {
                         "name": question.name,
                         "answer": self.ask_question(
@@ -118,6 +121,7 @@ class Service:
                 domain_result["assistant_url"] = (
                     f"https://meli-gpt.adminml.com/c/new?provider=MeLi&model={domain.name.lower()}"
                 )
+                domain_result["domain_name"] = domain.name
 
                 data.append(domain_result)
             except assistants.AIAssistantError as assistant_error:

@@ -83,10 +83,13 @@ class TestQuestionBlueprint(unittest.TestCase):
         self.mock_question_service.create_question.return_value = 1
 
         # Act
-        response = self.client.post('mandates/questions', json={"name": "Question 1",
-                                                                "question": "Question 1",
-                                                                "prompt": "Prompt 1",
-                                                                "yes_or_no": True})
+        response = self.client.post('mandates/questions',
+                                    json={
+                                        "brand": "visa",
+                                        "name": "Question 1",
+                                        "question": "Question 1",
+                                        "prompt": "Prompt 1",
+                                        "yes_or_no": True})
 
         # Assert
         self.assertEqual(response.status_code, 201)
@@ -98,10 +101,14 @@ class TestQuestionBlueprint(unittest.TestCase):
         self.mock_question_service.create_question.side_effect = repository.RepositoryError
 
         # Act
-        response = self.client.post('mandates/questions', json={"name": "Question 1",
-                                                                "question": "Question 1",
-                                                                "prompt": "Prompt 1",
-                                                                "yes_or_no": True})
+        response = self.client.post(
+            'mandates/questions',
+            json={
+                "brand": "visa",
+                "name": "Question 1",
+                "question": "Question 1",
+                "prompt": "Prompt 1",
+                "yes_or_no": True})
 
         # Assert
         self.assertEqual(response.status_code, 500)

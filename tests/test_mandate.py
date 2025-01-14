@@ -36,11 +36,10 @@ class TestMandateService(unittest.TestCase):
         """Test get_all_domains"""
         # Arrange
         domains = [InsightDomain(1, 1, 'mock_name', "visa", None, None, None)]
-        questions = [Question(1, 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
+        questions = [Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
 
         # Act
         results = self.service_mock._analize(domains, questions)
-        print(results)
 
         # Assert
         self.assertEqual(results, [{'questions': [{
@@ -49,4 +48,5 @@ class TestMandateService(unittest.TestCase):
             'brand': 'visa',
             'file_name': 'mock_file_content ',
             'file_url': ' mock_file_id',
-            'assistant_url': 'https://meli-gpt.adminml.com/c/new?provider=MeLi&model=mock_name'}])
+            'assistant_url': 'https://meli-gpt.adminml.com/c/new?provider=MeLi&model=mock_name',
+            'domain_name': 'mock_name'}])

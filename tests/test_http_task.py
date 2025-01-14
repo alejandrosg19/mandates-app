@@ -15,9 +15,15 @@ class TestTaskBlueprint(unittest.TestCase):
 
     @patch("app.config.config.load")
     @patch("app._create_mysql_connection")
-    @patch('melitk.secrets.client.SecretClient.get_secret')
-    @patch('app._create_drive_client')
-    def setUp(self, mock_drive_client, mock_get_secret, mock_mysql_connection, mock_config_load):
+    @patch("melitk.secrets.client.SecretClient.get_secret")
+    @patch("app._create_drive_client")
+    def setUp(
+        self,
+        mock_drive_client,
+        mock_get_secret,
+        mock_mysql_connection,
+        mock_config_load,
+    ):
         mock_config_load.return_value = Mock()
         mock_mysql_connection.return_value = Mock()
 

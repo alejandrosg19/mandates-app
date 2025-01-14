@@ -29,6 +29,13 @@ paths:
     get:
       description: Get all questions configured to be asked to by the mandates analyzer.
       operationId: GetQuestions
+      parameters:
+        - name: brand
+          in: query
+          schema:
+            $ref: "#/components/schemas/Brand"
+          required: false
+          description: The brand related to the questions.
       responses:
         "200":
           description: All questions configured.
@@ -631,11 +638,14 @@ components:
       type: object
       description: represents the message to create a question.
       required:
+        - "brand"
         - "name"
         - "prompt"
         - "question"
         - "yes_or_no"
       properties:
+        brand:
+          $ref: "#/components/schemas/Brand"
         name:
           type: string
           description: represents the message for contained in the stream.

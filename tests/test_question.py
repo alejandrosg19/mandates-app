@@ -22,6 +22,7 @@ class TestQuestionService(unittest.TestCase):
         data = [
             {
                 "id": 1,
+                "brand": "brand",
                 "name": "question_1",
                 "prompt": "prompt 1",
                 "question": "question",
@@ -32,6 +33,7 @@ class TestQuestionService(unittest.TestCase):
             },
             {
                 "id": 2,
+                "brand": "brand",
                 "name": "question_2",
                 "prompt": "prompt 2",
                 "question": "question",
@@ -42,6 +44,7 @@ class TestQuestionService(unittest.TestCase):
             },
             {
                 "id": 3,
+                "brand": "brand",
                 "name": "question_3",
                 "prompt": "prompt 3",
                 "question": "question",
@@ -70,6 +73,7 @@ class TestQuestionService(unittest.TestCase):
         # Arrange
         expected_question_to_add = Question(
             id=0,
+            brand="brand",
             name="question_3",
             question="question about mandates",
             prompt="prompt 4",
@@ -81,7 +85,7 @@ class TestQuestionService(unittest.TestCase):
 
         # Act
         self.service_mock.create_question(
-            "question_3", "question about mandates", "prompt 4", True
+            "brand", "question_3", "question about mandates", "prompt 4", True
         )
 
         # Assert
@@ -100,6 +104,7 @@ class TestQuestionService(unittest.TestCase):
         # Arrange
         expected_question_to_update = Question(
             id=4,
+            brand="brand",
             name="question_3",
             question="question about mandates",
             prompt="prompt 4",
@@ -111,7 +116,7 @@ class TestQuestionService(unittest.TestCase):
 
         # Act
         self.service_mock.update_question(
-            4, "question_3", "question about mandates", "prompt 4", True
+            4, "brand", "question_3", "question about mandates", "prompt 4", True
         )
 
         # Assert
