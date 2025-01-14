@@ -1,28 +1,44 @@
-# pylint: disable=W0703, C0103, W0622
+# pylint: disable=W0703, C0103, W0622, R0913
 # type: ignore[no-untyped-def]
 # type: ignore[name-defined]
 
 """Module with mandates endpoints."""
 
 import threading
+import datetime
+from dateutil.relativedelta import relativedelta
 import uuid
 from http import HTTPStatus
 from melitk import logging
 
 import flask
 from melitk.workqueues import WQWorker, new_workqueue_worker
+from googleapiclient import discovery
 
 from app.application import mandate
 from app.config import config
+from app.infra import mastercard
+from app.infra import visa
 
 logger = logging.getLogger(__name__)
+
 
 class TaskBlueprint:
     """Blueprint for analysis handlers"""
 
-    def __init__(self, worker_config: config.Worker, mandate_service: mandate.Service):
+    def __init__(
+        self,
+        worker_config: config.Worker,
+        mandate_service: mandate.Service,
+        drive_client: discovery.Resource,
+        credentials: dict,
+        upload_folder: config.MandateFolder,
+    ):
         self.worker_config = worker_config
         self.mandate_service = mandate_service
+        self.drive_client = drive_client
+        self.credentials = credentials
+        self.upload_folder = upload_folder
         # Crear el Blueprint
         self.blueprint = flask.Blueprint(
             "task",
@@ -32,7 +48,7 @@ class TaskBlueprint:
         self.register_routes()
 
     # Worker
-    def generate_mandates(self, task_token: str, releases_id: int) -> None:
+    def _analyze_mandates(self, task_token: str, releases_id: int) -> None:
         """Generate the analisis of mandates"""
         worker: WQWorker = new_workqueue_worker(self.worker_config.group)
         try:
@@ -49,13 +65,14 @@ class TaskBlueprint:
 
         @self.blueprint.route("/accept-task", methods=["POST"])
         def accept_task():
+            """Enpoint to process tasks initiated by a workqueue to analize mandates"""
             payload = flask.request.get_json()
             releases_id = payload["input"]["releases_id"]
             try:
                 payload = flask.request.get_json()
                 task_token = payload["task_token"]
                 background_task = threading.Thread(
-                    target=self.generate_mandates, args=[task_token, releases_id]
+                    target=self._analyze_mandates, args=[task_token, releases_id]
                 )
                 background_task.start()
                 return flask.Response(
@@ -78,3 +95,51 @@ class TaskBlueprint:
                     },
                     status=HTTPStatus.BAD_REQUEST,
                 )
+
+        @self.blueprint.route("/download-files", methods=["POST"])
+        def download_files():
+            """Downloads mastercard files in the folder specified for de card network (card-network-name parameter).
+            If no folder is provided it downloads the last month before the actual month.
+
+            Example request: /download-files?card-network-name=mastercard&folder=2024-12"""
+            folder = flask.request.args.get("folder")  # must be in format YYYY-MM
+            from_date = None
+            if folder:
+                from_date = datetime.datetime.strptime(f"{folder}-01", "%Y-%m-%d").date()
+            else:
+                last_month = datetime.datetime.now(datetime.timezone.utc).date() - relativedelta(months=1)
+                folder = last_month.strftime("%Y-%m")
+                from_date = datetime.datetime.strptime(f"{folder}-01", "%Y-%m-%d").date()
+
+            to_date = from_date + relativedelta(months=1) - relativedelta(days=1)
+            card_network_name = flask.request.args.get("card-network-name")
+            logger.info(
+                "downloading %s files",
+                card_network_name,
+                extra={"tags": {"from": from_date, "to": to_date}},
+            )
+            # upload funcs have same signature, if it changes then refactor this code.
+            upload_func = mastercard.upload_files
+            upload_folder = self.upload_folder.mastercard
+            creds = self.credentials[card_network_name]
+            if card_network_name == "visa":
+                upload_func = visa.upload_files
+                upload_folder = self.upload_folder.visa
+
+            try:
+                upload_func(
+                    self.drive_client,
+                    creds["user"], creds["password"],
+                    folder,
+                    from_date,
+                    to_date,
+                    upload_folder,
+                )
+            except Exception as exception:
+                logger.error(
+                    "an unexpected error has occurred",
+                    extra={"tags": {"folder": folder, "error": exception}},
+                )
+                return flask.Response(status=HTTPStatus.INTERNAL_SERVER_ERROR)
+
+            return flask.Response(status=HTTPStatus.NO_CONTENT)

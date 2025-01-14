@@ -15,9 +15,20 @@ class TestTaskBlueprint(unittest.TestCase):
 
     @patch("app.config.config.load")
     @patch("app._create_mysql_connection")
-    def setUp(self, mock_mysql_connection, mock_config_load):
+    @patch("melitk.secrets.client.SecretClient.get_secret")
+    @patch("app._create_drive_client")
+    def setUp(
+        self,
+        mock_drive_client,
+        mock_get_secret,
+        mock_mysql_connection,
+        mock_config_load,
+    ):
         mock_config_load.return_value = Mock()
         mock_mysql_connection.return_value = Mock()
+
+        mock_get_secret.return_value = "secret-value"
+        mock_drive_client.return_value = Mock()
 
         app = create_app()
 
@@ -39,7 +50,7 @@ class TestTaskBlueprint(unittest.TestCase):
         self.assertEqual(response.status_code, http_status.OK)
 
     def test_accept_task_fails(self):
-        """Test /accept-task endpoint"""
+        """Test /accept-task endpoint for internal server error"""
         # Arrange
 
         # Act
@@ -49,3 +60,37 @@ class TestTaskBlueprint(unittest.TestCase):
 
         # Assert
         self.assertEqual(response.status_code, http_status.BAD_REQUEST)
+
+    @patch("app.infra.mastercard.upload_files")
+    def test_download_files_mastercard(self, mock_upload_files):
+        """Test /download-files endpoint for mastercard"""
+        # Arrange
+        mock_upload_files.return_value = None
+
+        # Act
+        response = self.client.post("/download-files?card-network-name=mastercard")
+
+        # Assert
+        self.assertEqual(response.status_code, http_status.NO_CONTENT)
+
+    @patch("app.infra.visa.upload_files")
+    def test_download_files_visa(self, mock_upload_files):
+        """Test /download-files endpoint for visa"""
+        # Arrange
+        mock_upload_files.return_value = None
+
+        # Act
+        response = self.client.post("/download-files?card-network-name=visa")
+
+        # Assert
+        self.assertEqual(response.status_code, http_status.NO_CONTENT)
+
+    def test_download_files_fails(self):
+        """Test /download-files for internal server error"""
+        # Arrange
+
+        # Act
+        response = self.client.post("/download-files?card-network-name=visa")
+
+        # Assert
+        self.assertEqual(response.status_code, http_status.INTERNAL_SERVER_ERROR)

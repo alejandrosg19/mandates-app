@@ -21,7 +21,7 @@ import app.application.question as app_question
 import app.application.release as app_releases
 
 from app.config import config
-from app.http import analysis, insight_domain, question, release, task
+from app.http import analysis, insight_domain, question, release, task, chat
 from app.http.ping import ping
 from app.infra import assistants
 from app.storage.mysql.analysis import AnalysisRepository
@@ -30,7 +30,6 @@ from app.storage.mysql.question import QuestionRepository
 from app.storage.mysql.release import ReleaseRepository
 
 logger = meli_logging.getLogger(__name__)
-
 
 def _create_mysql_connection(
     mysql_config: config.MySQL,
@@ -56,6 +55,11 @@ def _create_mysql_connection(
 
     return connection
 
+
+def _create_drive_client(gcp_credentials: str) -> discovery.Resource:
+    json_credentials = base64.b64decode(gcp_credentials)
+    creds = service_account.Credentials.from_service_account_info(json.loads(json_credentials))
+    return discovery.build('drive', 'v3', credentials=creds)
 
 # pylint: disable=R0914
 def create_app():
@@ -98,26 +102,28 @@ def create_app():
     insight_domain_repository = InsightDomainRepository(mysql_connection)
     insight_domain_service = app_insight_domain.Service(insight_domain_repository)
 
+    secrets_client: SecretClient = None
     try:
-        secret_client = SecretClient()
-        credentials_secret = secret_client.get_secret("GCP_CREDENTIALS")
-        creds = service_account.Credentials.from_service_account_info(
-            json.loads(base64.b64decode(credentials_secret)))
-        drive_client = discovery.build('drive', 'v3', credentials=creds)
+        secrets_client = SecretClient()
+        gcp_credentials = secrets_client.get_secret("GOOGLE_CREDENTIALS")
+        mastercard_user = secrets_client.get_secret("MASTERCARD_USER")
+        mastercard_pwd = secrets_client.get_secret("MASTERCARD_PASSWORD")
+        visa_user = secrets_client.get_secret("VISA_USER")
+        visa_pwd = secrets_client.get_secret("VISA_PASSWORD")
     except Exception as secret_error:
-        logger.error("Error getting secret GCP_CREDENTIALS", extra={
+        logger.error("Error getting secret", extra={
             "tags": {"error": secret_error}})
+        raise
 
-        drive_client = None
+    drive_client = _create_drive_client(gcp_credentials)
 
     mandate_service = mandate.Service(
         ai_assistant,
         analysis_service,
-        releases_repository,
         insight_domain_repository,
         question_repository,
         drive_client,
-        configuration.llm.__dict__,
+        configuration.llm,
     )
 
     releases_bp = release.ReleaseBlueprint(
@@ -126,15 +132,33 @@ def create_app():
 
     insight_dom_bp = insight_domain.InsightDomainBlueprint(insight_domain_service)
     analysis_bp = analysis.AnalysisBlueprint(analysis_service)
+    chat_bp = chat.ChatBlueprint(ai_assistant, configuration.llm)
 
-    task_bp = task.TaskBlueprint(configuration.worker, mandate_service)
+    credentials = {
+        "mastercard": {
+            "user": mastercard_user,
+            "password": mastercard_pwd,
+        },
+        "visa": {
+            "user": visa_user,
+            "password": visa_pwd,
+        }
+    }
+    task_bp = task.TaskBlueprint(
+        configuration.worker,
+        mandate_service,
+        drive_client,
+        credentials,
+        configuration.mandate_folder,
+    )
 
     # Active endpoints:
-    app.register_blueprint(ping, url_prefix="/")
+    app.register_blueprint(ping)
     app.register_blueprint(releases_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(insight_dom_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(analysis_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")
+    app.register_blueprint(chat_bp.blueprint, url_prefix="/mandates/conversations")
     app.register_blueprint(task_bp.blueprint)
 
     return app

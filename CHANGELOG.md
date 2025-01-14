@@ -7,6 +7,22 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2025-01-14
+
+### Added
+
+- Add mastercard download files job. [`BARI-16601`](https://mercadolibre.atlassian.net/browse/BARI-16601)
+- Add visa download files job. [`BARI-16602`](https://mercadolibre.atlassian.net/browse/BARI-16602)
+- Add brand to table questions.
+
+### Fixed
+
+- Fix filters for mastercard url bundle files.
+
+### Changed
+
+- Impprove assistants class.
+
 ## [0.3.3] - 2024-11-28
 
 ### Fix
@@ -36,8 +52,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Remove unnecesary use of typing.List and typing.Dict and use `list` and `dict` instead.
-- Change json body response of analysis results. [`BARI-15628`](https://mercadolibre.atlassian.net/browse/BARI-15628) 
-- Remove brand column from releases table and add it to domains table. [`BARI-15661`](https://mercadolibre.atlassian.net/browse/BARI-15661) 
+- Change json body response of analysis results. [`BARI-15628`](https://mercadolibre.atlassian.net/browse/BARI-15628)
+- Remove brand column from releases table and add it to domains table. [`BARI-15661`](https://mercadolibre.atlassian.net/browse/BARI-15661)
 - Update swagger.yaml. [`BARI-15663`](https://mercadolibre.atlassian.net/browse/BARI-15663)
 - Add get latest release endpoint. [`BARI-15689`](https://mercadolibre.atlassian.net/browse/BARI-15689)
 
@@ -45,17 +61,17 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Add changes to the analysis endpoint. [`BARI-15093`](https://mercadolibre.atlassian.net/browse/BARI-15093) 
+- Add changes to the analysis endpoint. [`BARI-15093`](https://mercadolibre.atlassian.net/browse/BARI-15093)
 
 ## [0.1.4] - 2024-10-15
 
 ### Fixed
 
-- Fix and test endpoints. [`BARI-14726`](https://mercadolibre.atlassian.net/browse/BARI-14726) 
+- Fix and test endpoints. [`BARI-14726`](https://mercadolibre.atlassian.net/browse/BARI-14726)
 
 ### Changed
 
-- Refactor code to comply with best practices. [`BARI-14315`](https://mercadolibre.atlassian.net/browse/BARI-14315) 
+- Refactor code to comply with best practices. [`BARI-14315`](https://mercadolibre.atlassian.net/browse/BARI-14315)
 
 ## [0.1.0] - 2024-07-09
 

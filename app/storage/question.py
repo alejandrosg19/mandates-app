@@ -1,3 +1,4 @@
+# type: ignore[misc]
 # pylint: disable=C0103, W0622
 """This module defines the abstract class for the question repository"""
 
@@ -10,7 +11,7 @@ class AbstractQuestionRepository(ABC):
     """Defines all operations that can be performed for questions"""
 
     @abstractmethod
-    def find_all(self) -> list[Question]:
+    def find_all(self, brand: str=None) -> list[Question]:
         """Finds all questions in the repository"""
 
     @abstractmethod
