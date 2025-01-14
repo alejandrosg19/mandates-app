@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2025-01-14
+
 ### Added
 
 - Add mastercard download files job. [`BARI-16601`](https://mercadolibre.atlassian.net/browse/BARI-16601)
