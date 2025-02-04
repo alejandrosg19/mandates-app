@@ -120,7 +120,7 @@ class AIAssistant:
             chat_url, json=payload, headers=self._http_headers
         )
 
-        logger.info(response.text(), extra={"tags": {"method": "chat"}})
+        logger.info(response.text, extra={"tags": {"method": "chat"}})
         json_response = response.json()
         if response.status_code == 404:
             detail = json_response["detail"]
@@ -151,7 +151,7 @@ class AIAssistant:
         )
 
         json_response = response.json()
-        logger.info(response.text(), extra={"tags": {"method": "create_conversation"}})
+        logger.info(response.text, extra={"tags": {"method": "create_conversation"}})
         if response.status_code == 404:
             detail = json_response["detail"]
             raise AIAssistantError(detail)
@@ -171,7 +171,7 @@ class AIAssistant:
         response = self.rest_client.post(
             chat_url, json=payload, headers=self._http_headers
         )
-        logger.info(response.text(), extra={"tags": {"method": "create_domain"}})
+        logger.info(response.text, extra={"tags": {"method": "create_domain"}})
         if response.status_code != 200:
             json_response = response.json()
             title = json_response["title"]
@@ -184,7 +184,7 @@ class AIAssistant:
 
         response = self.rest_client.get(chat_url, headers=self._http_headers)
 
-        logger.info(response.text(), extra={"tags": {"method": "get_domain_info"}})
+        logger.info(response.text, extra={"tags": {"method": "get_domain_info"}})
         json_response = response.json()
         if response.status_code != 200:
             title = json_response["title"]

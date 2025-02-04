@@ -10,10 +10,8 @@ from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
 from app.config import config
-
 class MandateAnalisisError(assistants.AIAssistantError):
     """Represents an error when an analisis of a mandate was not posible becasue of an error"""
-
 
 class Service:
     """Class to interact with fury AI Assistant for mandates analizing"""
