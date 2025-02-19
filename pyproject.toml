@@ -47,6 +47,7 @@ melitk-secrets = "^0.2.4"
 coverage = "^7.6.4"
 pytest-playwright="^0.6.2"
 python-dateutil="2.9.0.post0"
+cryptography = "^44.0.1"
 
 
 [tool.poetry.dev-dependencies]
