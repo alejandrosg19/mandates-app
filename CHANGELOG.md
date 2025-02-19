@@ -10,6 +10,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Fix loggers in assistants [`BARI-18082`](https://mercadolibre.atlassian.net/browse/BARI-18082)
+- Dependencies from fury dependency catalog.
 
 ## [0.4.0] - 2025-01-14
 
