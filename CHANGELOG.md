@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.1] - 2025-02-19
+
 ### Fixed
 
 - Fix loggers in assistants [`BARI-18082`](https://mercadolibre.atlassian.net/browse/BARI-18082)
