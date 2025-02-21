@@ -9,6 +9,7 @@ from app.application import mandate
 from app.domain.question import Question
 from app.domain.insight_domain import InsightDomain
 from app.infra import assistants
+from app.config import config
 
 class TestMandateService(unittest.TestCase):
     """Test cases for MandateService"""
@@ -22,12 +23,21 @@ class TestMandateService(unittest.TestCase):
         question_repository_mock = Mock()
         drive_client_mock = Mock()
         llm_config_mock = Mock()
+        insight_service_config_mock = config.InsightService(
+            url="http://example.com",
+            api_client="test_client",
+            user_name="test_user",
+            read_timeout=3000,
+            retry_delay=3000,
+            retry_count=2
+        )
         self.service_mock = mandate.Service(assistant_mock,
                                             analysis_service_mock,
                                             domain_repository_mock,
                                             question_repository_mock,
                                             drive_client_mock,
-                                            llm_config_mock)
+                                            llm_config_mock,
+                                            insight_service_config_mock)
         self.service_mock.create_conversation = MagicMock(return_value='mock_conversation_id')
         self.service_mock.ask_question = MagicMock(return_value='mock_answer')
         self.service_mock.read_file_from_drive = MagicMock(return_value='mock_file_content \n mock_file_id')

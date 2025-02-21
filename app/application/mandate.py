@@ -10,6 +10,11 @@ from app.infra import assistants
 from app.storage.insight_domain import AbstractInsightDomainRepository
 from app.storage.question import AbstractQuestionRepository
 from app.config import config
+from melitk import logging
+import time
+
+logger = logging.getLogger(__name__)
+
 class MandateAnalisisError(assistants.AIAssistantError):
     """Represents an error when an analisis of a mandate was not posible becasue of an error"""
 
@@ -47,6 +52,7 @@ class Service:
         question_repository: AbstractQuestionRepository,
         drive_client: discovery.Resource,
         llm_config: config.LLM,
+        insight_service_config: config.InsightService,
     ) -> None:
         self.assistant = assistant
         self.analysis_service = analysis_service
@@ -54,6 +60,7 @@ class Service:
         self.question_repository = question_repository
         self.drive_client = drive_client
         self.llm_config = llm_config.__dict__
+        self.insight_service_config = insight_service_config
 
     def ask_question(
         self,
@@ -86,46 +93,58 @@ class Service:
         data = []
 
         for domain in domains:
-            try:
-                domain_result: dict[str, str] = {}
-                domain_result["questions"] = []
-                conversation_id = self.assistant.create_conversation(
-                    domain.name, True, Service._PROMPT % (""), self.llm_config
-                )
+            print("imprimiendo:", self.insight_service_config)
+            retries  = self.insight_service_config.retry_count
+            while retries > 0:
+                try:
+                    domain_result: dict[str, str] = {}
+                    domain_result["questions"] = []
+                    conversation_id = self.assistant.create_conversation(
+                        domain.name, True, Service._PROMPT % (""), self.llm_config
+                    )
 
-                for question in questions:
-                    if domain.brand != question.brand:
-                        continue
+                    for question in questions:
+                        if domain.brand != question.brand:
+                            continue
 
-                    question_results = {
-                        "name": question.name,
-                        "answer": self.ask_question(
-                            conversation_id,
-                            question.question,
-                            question.prompt,
-                            question.yes_or_no,
-                        ),
-                    }
-                    domain_result["questions"].append(question_results)
-                    domain_result["brand"] = domain.brand
+                        question_results = {
+                            "name": question.name,
+                            "answer": self.ask_question(
+                                conversation_id,
+                                question.question,
+                                question.prompt,
+                                question.yes_or_no,
+                            ),
+                        }
+                        domain_result["questions"].append(question_results)
+                        domain_result["brand"] = domain.brand
 
-                domain_info = self.assistant.get_domain_info(domain.name)
-                file_info = domain_info.sources[0].extra_data[0]
+                    domain_info = self.assistant.get_domain_info(domain.name)
+                    file_info = domain_info.sources[0].extra_data[0]
 
-                content = self.read_file_from_drive(file_info.document_id).split("\n")
+                    content = self.read_file_from_drive(file_info.document_id).split("\n")
 
-                domain_result["file_name"] = content[0].replace("Title: ", "")
-                domain_result["file_url"] = content[1].replace("url: ", "")
-                domain_result["assistant_url"] = (
-                    f"https://meli-gpt.adminml.com/c/new?provider=MeLi&model={domain.name.lower()}"
-                )
-                domain_result["domain_name"] = domain.name
+                    domain_result["file_name"] = content[0].replace("Title: ", "")
+                    domain_result["file_url"] = content[1].replace("url: ", "")
+                    domain_result["assistant_url"] = (
+                        f"https://meli-gpt.adminml.com/c/new?provider=MeLi&model={domain.name.lower()}"
+                    )
+                    domain_result["domain_name"] = domain.name
 
-                data.append(domain_result)
-            except assistants.AIAssistantError as assistant_error:
-                raise MandateAnalisisError(
-                    f"An error ocurred while consulting domain {domain}"
-                ) from assistant_error
+                    data.append(domain_result)
+                    break
+                except assistants.AIAssistantError as assistant_error:
+                    retries -= 1
+                    
+                    if retries == 0:
+                        raise MandateAnalisisError(
+                            f"An error ocurred while consulting domain {domain}"
+                        ) from assistant_error
+                    else:
+                        logger.warning(
+                            f"Retrying domain {domain.name} due to error: {assistant_error}"
+                        )
+                        time.sleep(self.insight_service_config.retry_delay / 1000)
         return data
 
     def analyze(self, analyze_id: str, releases_id: int) -> None:

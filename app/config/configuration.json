@@ -13,8 +13,8 @@
         "url": "http://insights-service.melisystems.com/v1",
         "api_client": "app",
         "user_name": "oaqramirez",
-        "read_timeout": 1000,
-        "retry_delay": 1000,
+        "read_timeout": 3000,
+        "retry_delay": 3000,
         "retry_count": 2
     },
     "llm": {
