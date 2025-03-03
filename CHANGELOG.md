@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix mandates downloading for mastercard.
+
 ## [0.4.1] - 2025-02-19
 
 ### Fixed

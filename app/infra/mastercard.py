@@ -1,8 +1,10 @@
-# pylint: disable=E1136,R0913
+# type: ignore[misc]
+# pylint: disable=E1136,R0913,W0703
 """Contains operations to download and upload MasterCard announcements
 to a Google Drive folder"""
 
 import datetime
+import json
 import os
 import zipfile
 from typing import List
@@ -13,6 +15,7 @@ from playwright.sync_api import (
     APIRequestContext,
     BrowserContext,
     Page,
+    TimeoutError,
 )
 from app.infra import gdrive
 from app.infra import playwright
@@ -31,26 +34,29 @@ def _group_announcements_by_folder(downloaded_files: List[str]) -> None:
                 zip_ref.extractall(directory)
 
             os.remove(downloaded_file)
-        else:
+        elif downloaded_file.endswith(".pdf"):
             os.mkdir(directory)
             os.rename(downloaded_file, directory + "/" + file_name)
 
 
-def _get_announcements_urls(request: APIRequestContext, from_date: datetime.date, to_date: datetime.date) -> List[str]:
+def _get_announcements(
+    request: APIRequestContext, from_date: datetime.date, to_date: datetime.date
+) -> List[dict]:
     from_date_str = from_date.strftime("%Y-%m-%d")
     to_date_str = to_date.strftime("%Y-%m-%d")
     static_params = "fallback_to_enus=true&archived=excludeArchive&&date_filter.type=last_revised&labelkey=type_announce&"
     static_params += "labelkey=type_bulletin_announce&labelkey=ui_region_latinamerica_caribbean&labelkey=ui_region_all&"
     static_params += "page=1&rpp=20&sort.field=last_revised&sort.value=dec"
-    variable_params = f"date_filter.startValue={from_date_str}&date_filter.endValue={to_date_str}"
+    variable_params = (
+        f"date_filter.startValue={from_date_str}&date_filter.endValue={to_date_str}"
+    )
     url = f"https://trc-be-prod.mastercard.com/api/bundlelist?{static_params}&{variable_params}"
     bundle_json_to_process = request.get(url).json()
     downloads = []
     while True:
         bundles = bundle_json_to_process["bundle_list"]
         for bundle in bundles:
-            pdf = bundle["preprocessed_PDF"]
-            downloads.append(pdf)
+            downloads.append(bundle)
 
         next_page = bundle_json_to_process["pagination_data"]["next_page"]
         if not next_page:
@@ -61,28 +67,72 @@ def _get_announcements_urls(request: APIRequestContext, from_date: datetime.date
     return downloads
 
 
+def _download_file(browser: BrowserContext, url: str):
+    # the next is a hack to download a file, if we open the download url it doesn't work
+    html_content = f""" <html lang="en"> <body>
+                <a id="download" href="{url}"> my_download_file </a>
+                </body> </html> """
+
+    page = browser.new_page()
+    page.set_content(html_content)
+    max_retries = 5
+    retry = 0
+    while True:
+        try:
+            with page.expect_download(timeout=5000) as download_info:
+                page.click("#download")
+                break
+        except TimeoutError:
+            raise
+        except Exception as error:
+            retry += 1
+            if retry >= max_retries:
+                raise
+
+            logger.error(
+                f"an unexpected error has occurred, retry #{retry} of #{max_retries}",
+                extra={"tags": {"url": url, "error": error}},
+            )
+
+    page.close()
+    return download_info
+
+
 def _download_files(
-    browser: BrowserContext, urls: List[str], download_dir: str
+    browser: BrowserContext, bundles: List[dict], download_dir: str
 ) -> List[str]:
     file_names = []
     if not os.path.exists(download_dir):
         os.makedirs(download_dir)
 
-    for url in urls:
-        # the next is a hack to download a file, if we open the download url it doesn't work
-        html_content = f""" <html lang="en"> <body>
-                    <a id="download" href="{url}"> my_download_file </a>
-                    </body> </html> """
+    bundles_json_file_name = f"{download_dir}/bundles.json"
+    with open(bundles_json_file_name, "w") as bundles_json_file:
+        bundles_json_file.write(json.dumps(bundles, indent=4))
+        file_names.append(bundles_json_file_name)
 
-        page = browser.new_page()
-        page.set_content(html_content)
-        with page.expect_download() as download_info:
-            page.click("#download")
+    errors = []
+
+    for bundle in bundles:
+        url = bundle["preprocessed_PDF"]
+        logger.info("downloading file", extra={"tags": {"url": url}})
+        try:
+            download_info = _download_file(browser, url)
+        except Exception as error:
+            logger.warning(
+                "could not download file", extra={"tags": {"url": url, "error": error}}
+            )
+            errors.append({"error": "could not download file", "file": bundle})
+            continue
 
         download = download_info.value
         file_name = f"{download_dir}/{download.suggested_filename}"
         download.save_as(file_name)
         file_names.append(file_name)
+
+    errors_file_name = f"{download_dir}/errors.json"
+    with open(errors_file_name, "w") as errors_file:
+        errors_file.write(json.dumps(errors, indent=4))
+        file_names.append(errors_file_name)
 
     return file_names
 
@@ -105,16 +155,22 @@ def _navigate_to_announcements(page: Page) -> Page:
     page.wait_for_selector(selector)
     link_element = page.query_selector(selector)
     page.goto(link_element.get_attribute("href"))
-    page.click('text="Accept Cookies"')
+
+    # wait for button "Accept Cookies" to be visible and click
+    button_accept_cookies = "#onetrust-accept-btn-handler"
+    page.wait_for_selector(button_accept_cookies)
+    page.click(button_accept_cookies)
     return page
 
 
 def upload_files(
     drive_service: discovery.Resource,
-    user_name: str, password: str,
+    user_name: str,
+    password: str,
     folder_name: str,
-    from_date: datetime.date, to_date: datetime.date,
-    parent_folder_id: str=None,
+    from_date: datetime.date,
+    to_date: datetime.date,
+    parent_folder_id: str = None,
 ) -> None:
     """Uploads MasterCard files to Google Drive. A valid username and password must be provided."""
     downloaded_files = []
@@ -123,8 +179,8 @@ def upload_files(
         browser = playwright.get_context_browser(sync_p)
         logged_in_page = _login(browser, user_name, password)
         page = _navigate_to_announcements(logged_in_page)
-        bundles = _get_announcements_urls(page.request, from_date, to_date)
-        logger.info("downloading files", extra={"tags": {"files": bundles}})
+        bundles = _get_announcements(page.request, from_date, to_date)
+        logger.info("downloading files")
         downloaded_files = _download_files(browser, bundles, download_dir)
         page.close()
         browser.close()
@@ -133,5 +189,9 @@ def upload_files(
     _group_announcements_by_folder(downloaded_files)
     logger.info("uploading to drive")
 
-    created_folder_id = gdrive.upload_folder(drive_service, download_dir, parent_id=parent_folder_id)
-    logger.info("uploaded folder to drive", extra={"tags": {"folder_id": created_folder_id}})
+    created_folder_id = gdrive.upload_folder(
+        drive_service, download_dir, parent_id=parent_folder_id
+    )
+    logger.info(
+        "uploaded folder to drive", extra={"tags": {"folder_id": created_folder_id}}
+    )
