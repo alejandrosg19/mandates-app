@@ -2,16 +2,16 @@
 # pylint: disable=R0902, R0913, E1136
 """Class for mandate analisis"""
 
-from googleapiclient import discovery
-from app.application import analysis
-from app.domain.insight_domain import InsightDomain
-from app.domain.question import Question
-from app.infra import assistants
-from app.storage.insight_domain import AbstractInsightDomainRepository
-from app.storage.question import AbstractQuestionRepository
-from app.config import config
-from melitk import logging
 import time
+from melitk import logging
+from app.config import config
+from app.infra import assistants
+from app.application import analysis
+from googleapiclient import discovery
+from app.domain.question import Question
+from app.domain.insight_domain import InsightDomain
+from app.storage.question import AbstractQuestionRepository
+from app.storage.insight_domain import AbstractInsightDomainRepository
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +41,7 @@ class Service:
         "You must not take into account the trademark or notice information.\n"
         "%s\n"
         "Context: {context}\n"
+        "Based on the conversation history: {chat_history}"
         "Question: {question}"
     )
 
@@ -93,7 +94,6 @@ class Service:
         data = []
 
         for domain in domains:
-            print("imprimiendo:", self.insight_service_config)
             retries  = self.insight_service_config.retry_count
             while retries > 0:
                 try:
@@ -125,7 +125,7 @@ class Service:
                     content = self.read_file_from_drive(file_info.document_id).split("\n")
 
                     domain_result["file_name"] = content[0].replace("Title: ", "")
-                    domain_result["file_url"] = content[1].replace("url: ", "")
+                    domain_result["file_url"] = content[1].replace("url: ", "").replace("URL: ", "")
                     domain_result["assistant_url"] = (
                         f"https://meli-gpt.adminml.com/c/new?provider=MeLi&model={domain.name.lower()}"
                     )

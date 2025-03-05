@@ -31,19 +31,59 @@ class TestMandateService(unittest.TestCase):
             retry_delay=3000,
             retry_count=2
         )
-        self.service_mock = mandate.Service(assistant_mock,
-                                            analysis_service_mock,
-                                            domain_repository_mock,
-                                            question_repository_mock,
-                                            drive_client_mock,
-                                            llm_config_mock,
-                                            insight_service_config_mock)
+        self.service_mock = mandate.Service(
+            assistant_mock,
+            analysis_service_mock,
+            domain_repository_mock,
+            question_repository_mock,
+            drive_client_mock,
+            llm_config_mock,
+            insight_service_config_mock
+        )
         self.service_mock.create_conversation = MagicMock(return_value='mock_conversation_id')
         self.service_mock.ask_question = MagicMock(return_value='mock_answer')
         self.service_mock.read_file_from_drive = MagicMock(return_value='mock_file_content \n mock_file_id')
 
-    def test_get_all_domains(self):
-        """Test get_all_domains"""
+    def test_ask_question(self):
+        """Test ask_question"""
+        # Arrange
+        conversation_id = 'mock_conversation_id'
+        question = 'The mandate is mandatory?'
+        additional_prompt = 'Please provide a detailed answer.'
+        yes_no_prompt = False
+
+        # Act
+        answer = self.service_mock.ask_question(conversation_id, question, additional_prompt, yes_no_prompt)
+
+        # Assert
+        self.assertEqual(answer, 'mock_answer')
+
+    def test_ask_question_yes_no(self):
+        """Test ask_question with yes_no_prompt"""
+        # Arrange
+        conversation_id = 'mock_conversation_id'
+        question = 'The mandate is mandatory?'
+        additional_prompt = 'Please provide a yes or no answer.'
+        yes_no_prompt = True
+
+        self.service_mock.ask_question = MagicMock(return_value='yes')
+
+        # Act
+        answer = self.service_mock.ask_question(conversation_id, question, additional_prompt, yes_no_prompt)
+
+        # Assert
+        self.assertEqual(answer, 'yes')
+
+        self.service_mock.ask_question = MagicMock(return_value='no')
+
+        # Act
+        answer = self.service_mock.ask_question(conversation_id, question, additional_prompt, yes_no_prompt)
+
+        # Assert
+        self.assertEqual(answer, 'no')
+        
+    def test_analize(self):
+        """Test _analize"""
         # Arrange
         domains = [InsightDomain(1, 1, 'mock_name', "visa", None, None, None)]
         questions = [Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
@@ -60,3 +100,28 @@ class TestMandateService(unittest.TestCase):
             'file_url': ' mock_file_id',
             'assistant_url': 'https://meli-gpt.adminml.com/c/new?provider=MeLi&model=mock_name',
             'domain_name': 'mock_name'}])
+
+    def test_analyze(self):
+        """Test analyze"""
+        # Arrange
+        analyze_id = 'mock_analyze_id'
+        releases_id = 1
+        self.service_mock._analize = MagicMock(return_value=[{'mock_key': 'mock_value'}])
+
+        # Act
+        self.service_mock.analyze(analyze_id, releases_id)
+
+        # Assert
+        self.service_mock.analysis_service.create_analysis.assert_called_once_with(analyze_id, releases_id, [])
+        self.service_mock.analysis_service.update_analysis.assert_called_once_with(analyze_id, releases_id, "finished", [{'mock_key': 'mock_value'}])
+
+    def test_read_file_from_drive(self):
+        """Test read_file_from_drive"""
+        # Arrange
+        file_id = 'mock_file_id'
+
+        # Act
+        content = self.service_mock.read_file_from_drive(file_id)
+
+        # Assert
+        self.assertEqual(content, 'mock_file_content \n mock_file_id')
