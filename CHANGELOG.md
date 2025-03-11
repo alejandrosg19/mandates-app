@@ -7,6 +7,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Add validation in word 'url' [`BARI-18915`](https://mercadolibre.atlassian.net/browse/BARI-18915)
+- Add retry mechanism when generate analysis. [`BARI-18632`](https://mercadolibre.atlassian.net/browse/BARI-18632)
+
 ### Fixed
 
 - Fix mandates downloading for mastercard.

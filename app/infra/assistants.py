@@ -150,8 +150,8 @@ class AIAssistant:
             chat_url, json=payload, headers=self._http_headers
         )
 
-        json_response = response.json()
         logger.info(response.text, extra={"tags": {"method": "create_conversation"}})
+        json_response = response.json()
         if response.status_code == 404:
             detail = json_response["detail"]
             raise AIAssistantError(detail)
@@ -183,7 +183,6 @@ class AIAssistant:
         chat_url = f"{self.base_url}/domains/{domain_name}"
 
         response = self.rest_client.get(chat_url, headers=self._http_headers)
-
         logger.info(response.text, extra={"tags": {"method": "get_domain_info"}})
         json_response = response.json()
         if response.status_code != 200:
