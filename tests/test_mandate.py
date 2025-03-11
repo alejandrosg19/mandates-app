@@ -3,6 +3,7 @@
 """Test cases for MandateService"""
 
 import unittest
+import flask
 from unittest.mock import Mock, MagicMock
 
 from app.application import mandate
@@ -43,6 +44,7 @@ class TestMandateService(unittest.TestCase):
         self.service_mock.create_conversation = MagicMock(return_value='mock_conversation_id')
         self.service_mock.ask_question = MagicMock(return_value='mock_answer')
         self.service_mock.read_file_from_drive = MagicMock(return_value='mock_file_content \n mock_file_id')
+        self.req_context_mock = Mock(spec=flask.ctx.RequestContext)
 
     def test_ask_question(self):
         """Test ask_question"""
@@ -109,7 +111,7 @@ class TestMandateService(unittest.TestCase):
         self.service_mock._analize = MagicMock(return_value=[{'mock_key': 'mock_value'}])
 
         # Act
-        self.service_mock.analyze(analyze_id, releases_id)
+        self.service_mock.analyze(analyze_id, releases_id, self.req_context_mock)
 
         # Assert
         self.service_mock.analysis_service.create_analysis.assert_called_once_with(analyze_id, releases_id, [])

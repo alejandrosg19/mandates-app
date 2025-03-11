@@ -3,6 +3,7 @@
 """Class for mandate analisis"""
 
 import time
+import flask
 from melitk import logging
 from app.config import config
 from app.infra import assistants
@@ -41,7 +42,7 @@ class Service:
         "You must not take into account the trademark or notice information.\n"
         "%s\n"
         "Context: {context}\n"
-        "Based on the conversation history: {chat_history}"
+        "Based on the conversation history: {chat_history}\n"
         "Question: {question}"
     )
 
@@ -62,6 +63,7 @@ class Service:
         self.drive_client = drive_client
         self.llm_config = llm_config.__dict__
         self.insight_service_config = insight_service_config
+        self.req_context = None
 
     def ask_question(
         self,
@@ -72,7 +74,7 @@ class Service:
     ) -> str:
         """Asks a question to the AI Assistant"""
         complete_prompt = Service._PROMPT % (additional_prompt)
-        answer = self.assistant.chat(conversation_id, question, complete_prompt)
+        answer = self.assistant.chat(conversation_id, question, complete_prompt, req_context=self.req_context)
 
         if yes_no_prompt:
             lower_answer = answer.lower()
@@ -100,7 +102,7 @@ class Service:
                     domain_result: dict[str, str] = {}
                     domain_result["questions"] = []
                     conversation_id = self.assistant.create_conversation(
-                        domain.name, True, Service._PROMPT % (""), self.llm_config
+                        domain.name, True, Service._PROMPT % (""), self.llm_config, self.req_context
                     )
 
                     for question in questions:
@@ -119,7 +121,8 @@ class Service:
                         domain_result["questions"].append(question_results)
                         domain_result["brand"] = domain.brand
 
-                    domain_info = self.assistant.get_domain_info(domain.name)
+                    domain_info = self.assistant.get_domain_info(domain.name, self.req_context)
+                    logger.info(f"Domain info: {domain_info}", extra={"tags": {"method": "_analize"}})
                     file_info = domain_info.sources[0].extra_data[0]
 
                     content = self.read_file_from_drive(file_info.document_id).split("\n")
@@ -145,10 +148,12 @@ class Service:
                             f"Retrying domain {domain.name} due to error: {assistant_error}"
                         )
                         time.sleep(self.insight_service_config.retry_delay / 1000)
+
         return data
 
-    def analyze(self, analyze_id: str, releases_id: int) -> None:
+    def analyze(self, analyze_id: str, releases_id: int, req_context: flask.ctx.RequestContext) -> None:
         """Analizes all mandates related to the given releases"""
+        self.req_context = req_context
         domains = self.domain_repository.find_all_by_releases_id(releases_id)
         questions = self.question_repository.find_all()
         empty_list: list[dict[str, str]] = []
