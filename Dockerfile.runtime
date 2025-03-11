@@ -3,6 +3,7 @@ FROM hub.furycloud.io/mercadolibre/distroless-python:3.12-mini-apk
 ENV LD_LIBRARY_PATH=/usr/lib:/app/libraries
 ENV XDG_CONFIG_HOME=/tmp/.chromium
 ENV XDG_CACHE_HOME=/tmp/.chromium
+ENV APPLICATION_SERVER=uwsgi
 
 RUN ["apk", "add", "--no-scripts", "playwright"]
 RUN ["apk", "add", "--no-scripts", "chromium"]

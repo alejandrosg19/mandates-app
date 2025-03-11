@@ -124,6 +124,7 @@ def create_app():
         question_repository,
         drive_client,
         configuration.llm,
+        configuration.insight_service,
     )
 
     releases_bp = release.ReleaseBlueprint(
