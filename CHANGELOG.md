@@ -15,6 +15,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Fix mandates downloading for mastercard.
+- Fix traceability non-compliance [`BARI-19113`](https://mercadolibre.atlassian.net/browse/BARI-19113)
 
 ## [0.4.1] - 2025-02-19
 
