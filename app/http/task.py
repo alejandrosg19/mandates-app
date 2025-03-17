@@ -4,21 +4,23 @@
 
 """Module with mandates endpoints."""
 
-import threading
-import datetime
-from dateutil.relativedelta import relativedelta
 import uuid
+import datetime
+import threading
 from http import HTTPStatus
-from melitk import logging
 
 import flask
-from melitk.workqueues import WQWorker, new_workqueue_worker
+from flask.globals import _request_ctx_stack
 from googleapiclient import discovery
+from dateutil.relativedelta import relativedelta
 
-from app.application import mandate
+from melitk import logging
+from melitk.workqueues import WQWorker, new_workqueue_worker
+
+from app.infra import visa
 from app.config import config
 from app.infra import mastercard
-from app.infra import visa
+from app.application import mandate
 
 logger = logging.getLogger(__name__)
 
@@ -48,12 +50,12 @@ class TaskBlueprint:
         self.register_routes()
 
     # Worker
-    def _analyze_mandates(self, task_token: str, releases_id: int) -> None:
+    def _analyze_mandates(self, task_token: str, releases_id: int, req_context: flask.ctx.RequestContext) -> None:
         """Generate the analisis of mandates"""
         worker: WQWorker = new_workqueue_worker(self.worker_config.group)
         try:
             id = str(uuid.uuid4())
-            self.mandate_service.analyze(id, releases_id)
+            self.mandate_service.analyze(id, releases_id, req_context)
             worker.send_success_task_result(task_token)
         except Exception as generic_error:
             error_details = str(generic_error.__dict__)
@@ -71,8 +73,9 @@ class TaskBlueprint:
             try:
                 payload = flask.request.get_json()
                 task_token = payload["task_token"]
+                ctx = _request_ctx_stack.top.copy()
                 background_task = threading.Thread(
-                    target=self._analyze_mandates, args=[task_token, releases_id]
+                    target=self._analyze_mandates, args=[task_token, releases_id, ctx]
                 )
                 background_task.start()
                 return flask.Response(
