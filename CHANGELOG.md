@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.3] - 2025-03-21
+
 ### Fixed
 
 - Fix traceability [`BARI-19113`](https://mercadolibre.atlassian.net/browse/BARI-19113)
