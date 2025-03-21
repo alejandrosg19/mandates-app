@@ -5,7 +5,6 @@
 from dataclasses import dataclass
 from melitk import restclient
 from melitk import logging
-import flask
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +106,6 @@ class AIAssistant:
         question: str,
         prompt=None,
         return_source_documents=False,
-        req_context: flask.ctx.RequestContext = None,
     ) -> str:
         """Initiates a chat with the AI Assistant"""
         payload = {
@@ -117,21 +115,10 @@ class AIAssistant:
         }
 
         chat_url = f"{self.base_url}/conversations/{conversation_id}/questions"
-        response = None
         try:
-            if req_context:
-                with req_context:
-                    if flask.has_request_context():
-                        logger.info("Request context exists")
-                        response = self.rest_client.post(
-                            chat_url, json=payload, headers=self._http_headers
-                        )
-                    else:
-                        logger.info("Request context does not exist", extra={"tags": {"method": "chat"}})
-            else:
-                response = self.rest_client.post(
-                    chat_url, json=payload, headers=self._http_headers
-                )
+            response = self.rest_client.post(
+                chat_url, json=payload, headers=self._http_headers, start_flow=True
+            )
         except Exception as e:
             logger.error(f"Error chatting: {e}", extra={"tags": {"method": "chat"}})
             raise
@@ -150,8 +137,7 @@ class AIAssistant:
         return str(json_response["answer"])
 
     def create_conversation(
-        self, domain_name: str, use_history: bool, prompt: str, llm: dict,
-        req_context: flask.ctx.RequestContext = None
+        self, domain_name: str, use_history: bool, prompt: str, llm: dict
     ) -> str:
         """Creates a conversation chat with the AI Assistant"""
         payload = {
@@ -162,22 +148,11 @@ class AIAssistant:
         }
 
         chat_url = f"{self.base_url}/conversations"
-        response = None
-
         try:
-            if req_context:
-                with req_context:
-                    if flask.has_request_context():
-                        logger.info("Request context exists")
-                        response = self.rest_client.post(
-                            chat_url, json=payload, headers=self._http_headers
-                        )
-                    else:
-                        logger.info("Request context does not exist", extra={"tags": {"method": "create_conversation"}})
-            else:
-                response = self.rest_client.post(
-                    chat_url, json=payload, headers=self._http_headers
-                )
+            
+            response = self.rest_client.post(
+                chat_url, json=payload, headers=self._http_headers, start_flow=True
+            )
         except Exception as e:
             logger.error(f"Error creating conversation: {e}", extra={"tags": {"method": "create_conversation"}})
             raise
@@ -210,29 +185,15 @@ class AIAssistant:
             detail = json_response["detail"]
             raise AIAssistantError(f"{title}: {detail}")
 
-    def get_domain_info(
-        self,
-        domain_name: str,
-        req_context: flask.ctx.RequestContext = None
-    ) -> Domain:
+    def get_domain_info(self, domain_name: str) -> Domain:
         """Obtains an AI Assistant domain information"""
         chat_url = f"{self.base_url}/domains/{domain_name}"
-        response = None
-        try:
-            if req_context:
-                with req_context:
-                    if flask.has_request_context():
-                        logger.info("Request context exists")
-                        response = self.rest_client.get(chat_url, headers=self._http_headers)
-                    else:
-                        logger.info("Request context does not exist", extra={"tags": {"method": "get_domain_info"}})
-            else:
-                response = self.rest_client.get(chat_url, headers=self._http_headers)
 
+        try:
+            response = self.rest_client.get(chat_url, headers=self._http_headers, start_flow=True)
         except Exception as e:
             logger.error(f"Error getting domain info: {e}", extra={"tags": {"method": "get_domain_info"}})
             raise
-
         logger.info(response.text, extra={"tags": {"method": "get_domain_info"}})
         json_response = response.json()
         if response.status_code != 200:
