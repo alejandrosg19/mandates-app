@@ -50,12 +50,12 @@ class TaskBlueprint:
         self.register_routes()
 
     # Worker
-    def _analyze_mandates(self, task_token: str, releases_id: int, req_context: flask.ctx.RequestContext) -> None:
+    def _analyze_mandates(self, task_token: str, releases_id: int) -> None:
         """Generate the analisis of mandates"""
         worker: WQWorker = new_workqueue_worker(self.worker_config.group)
         try:
             id = str(uuid.uuid4())
-            self.mandate_service.analyze(id, releases_id, req_context)
+            self.mandate_service.analyze(id, releases_id)
             worker.send_success_task_result(task_token)
         except Exception as generic_error:
             error_details = str(generic_error.__dict__)
@@ -73,9 +73,8 @@ class TaskBlueprint:
             try:
                 payload = flask.request.get_json()
                 task_token = payload["task_token"]
-                ctx = _request_ctx_stack.top.copy()
                 background_task = threading.Thread(
-                    target=self._analyze_mandates, args=[task_token, releases_id, ctx]
+                    target=self._analyze_mandates, args=[task_token, releases_id]
                 )
                 background_task.start()
                 return flask.Response(
