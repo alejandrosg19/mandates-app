@@ -7,9 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.4.3] - 2025-03-21
-
 ### Fixed
+
+- Fix bug button not found [`BARI-20285`](https://mercadolibre.atlassian.net/browse/BARI-20285)
+- Fix error timeout in scope [`BARI-19695`](https://mercadolibre.atlassian.net/browse/BARI-19695)
+
+## [0.4.3] - 2025-03-21
 
 - Fix traceability [`BARI-19113`](https://mercadolibre.atlassian.net/browse/BARI-19113)
 

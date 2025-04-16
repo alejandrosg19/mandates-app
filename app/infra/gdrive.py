@@ -7,6 +7,7 @@ import time
 from melitk import logging
 from googleapiclient import discovery
 from googleapiclient.http import MediaFileUpload
+from googleapiclient.errors import HttpError
 
 
 logger = logging.getLogger(__name__)
@@ -24,9 +25,30 @@ def _upload_file(
         file_metadata["parents"] = [parent_id]  # type: ignore
 
     media = MediaFileUpload(file_path, resumable=True)
-    drive_service.files().create(
-        body=file_metadata, media_body=media, fields="id"
-    ).execute()
+    logger.info(
+        "Uploading file to Google Drive",
+        extra={"tags": {"file_name": file_name, "parent_id": parent_id}},
+    )
+    try:
+        drive_service.files().create(
+            body=file_metadata, media_body=media, fields="id"
+        ).execute()
+        logger.info(
+            "File uploaded successfully",
+            extra={"tags": {"file_name": file_name, "parent_id": parent_id}},
+        )
+    except HttpError as e:
+        logger.error(
+            "Error uploading file to Google Drive",
+            extra={"tags": {"file_name": file_name, "error": str(e)}},
+        )
+        raise
+    except Exception as e:
+        logger.error(
+            "Unexpected error while uploading file",
+            extra={"tags": {"file_name": file_name, "error": str(e)}},
+        )
+        raise
 
 
 def _create_folder(
@@ -40,8 +62,29 @@ def _create_folder(
     if parent_id:
         folder_metadata["parents"] = [parent_id]  # type: ignore
 
-    folder = drive_service.files().create(body=folder_metadata, fields="id").execute()
-    return str(folder["id"])
+    logger.info(
+        "Creating folder in Google Drive",
+        extra={"tags": {"folder_name": folder_name, "parent_id": parent_id}},
+    )
+    try:
+        folder = drive_service.files().create(body=folder_metadata, fields="id").execute()
+        logger.info(
+            "Folder created successfully",
+            extra={"tags": {"folder_name": folder_name, "folder_id": folder['id']}},
+        )
+        return str(folder["id"])
+    except HttpError as e:
+        logger.error(
+            "Error creating folder in Google Drive",
+            extra={"tags": {"folder_name": folder_name, "error": str(e)}},
+        )
+        raise
+    except Exception as e:
+        logger.error(
+            "Unexpected error while creating folder",
+            extra={"tags": {"folder_name": folder_name, "error": str(e)}},
+        )
+        raise
 
 
 def _upload_folder(
@@ -49,18 +92,45 @@ def _upload_folder(
 ) -> str:
     folder_name = os.path.basename(folder_path)
 
-    # Create the folder in Google Drive
-    folder_id = _create_folder(drive_service, folder_name, parent_id)
+    logger.info(
+        "Uploading folder to Google Drive",
+        extra={"tags": {"folder_name": folder_name, "parent_id": parent_id}},
+    )
+    try:
+        # Create the folder in Google Drive
+        folder_id = _create_folder(drive_service, folder_name, parent_id)
 
-    # Upload all files in the folder
-    for item in os.listdir(folder_path):
-        item_path = os.path.join(folder_path, item)
-        if os.path.isfile(item_path):
-            _upload_file(drive_service, item, item_path, folder_id)
-        elif os.path.isdir(item_path):
-            upload_folder(drive_service, item_path, folder_id)
+        if folder_id:
+            logger.info(
+                "Folder already exists in Google Drive",
+                extra={"tags": {"folder_name": folder_name, "folder_id": folder_id}},
+            )
+        else:
+            logger.info(
+                "Creating folder in Google Drive",
+                extra={"tags": {"folder_name": folder_name, "parent_id": parent_id}},
+            )
+            folder_id = _create_folder(drive_service, folder_name, parent_id)
 
-    return folder_id
+        # Upload all files in the folder
+        for item in os.listdir(folder_path):
+            item_path = os.path.join(folder_path, item)
+            if os.path.isfile(item_path):
+                _upload_file(drive_service, item, item_path, folder_id)
+            elif os.path.isdir(item_path):
+                _upload_folder(drive_service, item_path, folder_id)
+
+        logger.info(
+            "Folder uploaded successfully",
+            extra={"tags": {"folder_name": folder_name, "folder_id": folder_id}},
+        )
+        return folder_id
+    except Exception as e:
+        logger.error(
+            "Unexpected error while uploading folder",
+            extra={"tags": {"folder_name": folder_name, "error": str(e)}},
+        )
+        raise
 
 
 def _find_folder_id_by_name(
@@ -69,15 +139,37 @@ def _find_folder_id_by_name(
     query = (
         f"mimeType = 'application/vnd.google-apps.folder' and name = '{folder_name}'"
     )
-    results = drive_service.files().list(q=query, fields="files(id, name)").execute()
-    items = results.get("files", [])
+    logger.info(
+        "Searching for folder by name in Google Drive",
+        extra={"tags": {"folder_name": folder_name}},
+    )
+    try:
+        results = drive_service.files().list(q=query, fields="files(id, name)").execute()
+        items = results.get("files", [])
 
-    if items:
-        print(f'Carpeta encontrada: {items[0]["name"]} con ID: {items[0]["id"]}')
-        return str(items[0]["id"])
+        if items:
+            logger.info(
+                "Folder found in Google Drive",
+                extra={"tags": {"folder_name": folder_name, "folder_id": items[0]['id']}},
+            )
+            return str(items[0]["id"])
 
-    return None
-
+        logger.info(
+            "Folder not found in Google Drive",
+            extra={"tags": {"folder_name": folder_name}},
+        )
+        return None
+    except HttpError as e:
+        logger.error(
+            "Error searching for folder in Google Drive", extra={"tags": {"error": str(e)}}
+        )
+        raise
+    except Exception as e:
+        logger.error(
+            "Unexpected error while searching for folder",
+            extra={"tags": {"folder_name": folder_name, "error": str(e)}},
+        )
+        raise
 
 def upload_folder(
     drive_service: discovery.Resource, folder_path: str, parent_id: str = None

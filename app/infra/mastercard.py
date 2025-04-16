@@ -3,6 +3,7 @@
 """Contains operations to download and upload MasterCard announcements
 to a Google Drive folder"""
 
+import shutil
 import datetime
 import json
 import os
@@ -26,17 +27,29 @@ logger = meli_logging.getLogger(__name__)
 
 def _group_announcements_by_folder(downloaded_files: List[str]) -> None:
     for downloaded_file in downloaded_files:
-        splitted_filepath = downloaded_file.split("/")
-        file_name = splitted_filepath[-1]
-        directory = "/".join(splitted_filepath[:-1]) + "/" + file_name.split(".")[0]
-        if downloaded_file.endswith(".zip"):
-            with zipfile.ZipFile(downloaded_file, "r") as zip_ref:
-                zip_ref.extractall(directory)
+        try:
+            splitted_filepath = downloaded_file.split("/")
+            file_name = splitted_filepath[-1]
+            directory = "/".join(splitted_filepath[:-1]) + f"/{file_name.split(".")[0]}"
+            if not os.path.exists(directory):
+                os.mkdir(directory)
+            else:
+                logger.warning(f"Directory already exists: {directory}")
+                continue
 
-            os.remove(downloaded_file)
-        elif downloaded_file.endswith(".pdf"):
-            os.mkdir(directory)
-            os.rename(downloaded_file, directory + "/" + file_name)
+            if downloaded_file.endswith(".zip"):
+                with zipfile.ZipFile(downloaded_file, "r") as zip_ref:
+                    zip_ref.extractall(directory)
+
+                os.remove(downloaded_file)
+            elif downloaded_file.endswith(".pdf"):
+                os.rename(downloaded_file, directory + "/" + file_name)
+        except Exception as error:
+            logger.error(
+                "an unexpected error has occurred while grouping announcements by folder",
+                extra={"tags": {"method": "_group_announcements_by_folder", "error": error}},
+            )
+            raise
 
 
 def _get_announcements(
@@ -144,9 +157,24 @@ def _login(browser: BrowserContext, user_name: str, password: str) -> Page:
     page.click('text="Guardar"')
     page.fill('input[name="userId"]', user_name)
     page.fill('input[name="password"]', password)
+
+    if page.locator('button[type="submit"]:has-text("Iniciar sesión")').count() > 0:
+        logger.info("Iniciar sesión button find")
+    else:
+        logger.info("Iniciar sesión button not find")
     page.click('button[type="submit"]:has-text("Iniciar sesión")')
-    page.click('button[type="button"]:has-text("Show me")')
-    page.click('button[aria-label="Cerrar recorrido"]')
+
+    if page.locator('button[type="button"]:has-text("Show me")').count() > 0:
+        logger.info("Show me button find")
+        page.click('button[type="button"]:has-text("Show me")')
+    else:
+        logger.info("Show me button not find")
+
+    if page.locator('button[aria-label="Cerrar recorrido"]').count() > 0:
+        logger.info("Cerrar recorrido button find")
+        page.click('button[aria-label="Cerrar recorrido"]')
+    else: 
+        logger.info("Cerrar recorrido button not find")
     return page
 
 
@@ -174,7 +202,13 @@ def upload_files(
 ) -> None:
     """Uploads MasterCard files to Google Drive. A valid username and password must be provided."""
     downloaded_files = []
-    download_dir = f"/tmp/{folder_name}"  # nosec
+    download_dir = f"/tmp/{folder_name}"
+
+    if os.path.exists(download_dir):
+        logger.info(f"Directory '{download_dir}' already exists. Replacing it.")
+        shutil.rmtree(download_dir)
+    os.makedirs(download_dir)
+
     with sync_playwright() as sync_p:
         browser = playwright.get_context_browser(sync_p)
         logged_in_page = _login(browser, user_name, password)
