@@ -31,6 +31,7 @@ _configuration = {
     "mandate_folder": {
         "visa": "",
         "mastercard": "",
+        "analyse": "",
     },
 }
 
@@ -51,7 +52,7 @@ def test_from_dict_configuration():
             0,
             4000,
         ),
-        config.MandateFolder("", ""),
+        config.MandateFolder("", "", ""),
     )
 
     # Act
@@ -78,7 +79,7 @@ def test_load_configuration_success(mock_config):
             0,
             4000,
         ),
-        config.MandateFolder("", ""),
+        config.MandateFolder("", "", ""),
     )
     mock_reader = mock_config.return_value
     mock_reader.read.return_value = json.dumps(_configuration)

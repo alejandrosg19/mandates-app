@@ -10,7 +10,6 @@ import threading
 from http import HTTPStatus
 
 import flask
-from flask.globals import _request_ctx_stack
 from googleapiclient import discovery
 from dateutil.relativedelta import relativedelta
 

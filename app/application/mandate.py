@@ -2,7 +2,10 @@
 # pylint: disable=R0902, R0913, E1136
 """Class for mandate analisis"""
 
+import os
+import csv
 import time
+import tempfile
 from melitk import logging
 from app.config import config
 from app.infra import assistants
@@ -12,6 +15,7 @@ from app.domain.question import Question
 from app.domain.insight_domain import InsightDomain
 from app.storage.question import AbstractQuestionRepository
 from app.storage.insight_domain import AbstractInsightDomainRepository
+from app.infra import gdrive
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +58,7 @@ class Service:
         drive_client: discovery.Resource,
         llm_config: config.LLM,
         insight_service_config: config.InsightService,
+        mandate_folder: str,
     ) -> None:
         self.assistant = assistant
         self.analysis_service = analysis_service
@@ -62,6 +67,7 @@ class Service:
         self.drive_client = drive_client
         self.llm_config = llm_config.__dict__
         self.insight_service_config = insight_service_config
+        self.mandate_folder = mandate_folder
 
     def ask_question(
         self,
@@ -89,10 +95,10 @@ class Service:
         self,
         domains: list[InsightDomain],
         questions: list[Question],
+        releases_id: int,
     ):
         """Asks questions in the domain"""
         data = []
-
         for domain in domains:
             retries  = self.insight_service_config.retry_count
             while retries > 0:
@@ -146,7 +152,21 @@ class Service:
                             f"Retrying domain {domain.name} due to error: {assistant_error}"
                         )
                         time.sleep(self.insight_service_config.retry_delay / 1000)
-        return data
+
+        logger.info(f"Data example: {data[0]}")
+        share_link = None
+        if data and self.mandate_folder:
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
+                self._export_analysis_to_csv(data, tmp.name)
+                csv_name = f"release_{releases_id}_mandate_analysis_{int(time.time())}.csv"
+                share_link = gdrive.upload_file(self.drive_client, csv_name, tmp.name, self.mandate_folder, shareable_link=True)
+                os.unlink(tmp.name)
+        else:
+            logger.warning("No Google Drive folder ID found for CSV upload.")
+        return {
+            "elements": data,
+            "share_link": share_link
+        }
 
     def analyze(self, analyze_id: str, releases_id: int) -> None:
         """Analizes all mandates related to the given releases"""
@@ -155,7 +175,7 @@ class Service:
         empty_list: list[dict[str, str]] = []
         self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
         try:
-            result = self._analize(domains, questions)
+            result = self._analize(domains, questions, releases_id)
             self.analysis_service.update_analysis(
                 analyze_id, releases_id, "finished", result
             )
@@ -169,3 +189,26 @@ class Service:
         """Reads a file from the drive"""
         contents = self.drive_client.files().get_media(fileId=file_id).execute()
         return contents.decode()
+
+    def _export_analysis_to_csv(self, data: list, csv_path: str):
+        """Exports analysis data to a CSV file with dynamic question columns and hyperlinks."""
+        question_names = set()
+        for q in data[0].get("questions", []):
+            question_names.add(q.get("name", ""))
+
+        fieldnames = ["Bandera", "Mandate", "Domain", "Assistance"] + list(question_names)
+        with open(csv_path, "w", newline="", encoding="utf-8") as csvfile:
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer.writeheader()
+            for domain in data:
+                row = {
+                    "Bandera": domain.get("brand", ""),
+                    "Domain": domain.get("domain_name", ""),
+                    "Mandate": f'=HYPERLINK("{domain.get("file_url", "")}", "{domain.get("file_name", "")}")',
+                    "Assistance": f'=HYPERLINK("{domain.get("assistant_url", "")}", "{domain.get("brand", "")}")',
+                }
+
+                answers = {q.get("name", ""): q.get("answer", "") for q in domain.get("questions", [])}
+                for qname in question_names:
+                    row[qname] = answers.get(qname, "")
+                writer.writerow(row)
