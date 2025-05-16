@@ -3,14 +3,14 @@
 """Test cases for MandateService"""
 
 import unittest
-import flask
+from unittest.mock import patch
 from unittest.mock import Mock, MagicMock
 
+from app.config import config
+from app.infra import assistants
 from app.application import mandate
 from app.domain.question import Question
 from app.domain.insight_domain import InsightDomain
-from app.infra import assistants
-from app.config import config
 
 class TestMandateService(unittest.TestCase):
     """Test cases for MandateService"""
@@ -39,7 +39,8 @@ class TestMandateService(unittest.TestCase):
             question_repository_mock,
             drive_client_mock,
             llm_config_mock,
-            insight_service_config_mock
+            insight_service_config_mock,
+            mandate_folder="mock_mandate_folder"
         )
         self.service_mock.create_conversation = MagicMock(return_value='mock_conversation_id')
         self.service_mock.ask_question = MagicMock(return_value='mock_answer')
@@ -82,7 +83,7 @@ class TestMandateService(unittest.TestCase):
 
         # Assert
         self.assertEqual(answer, 'no')
-        
+
     def test_analize(self):
         """Test _analize"""
         # Arrange
@@ -90,17 +91,24 @@ class TestMandateService(unittest.TestCase):
         questions = [Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
 
         # Act
-        results = self.service_mock._analize(domains, questions)
+        with patch('app.infra.gdrive.upload_file', return_value='mock_share_link'):
+            results = self.service_mock._analize(domains, questions, 1)
 
         # Assert
-        self.assertEqual(results, [{'questions': [{
-            'name': 'mock_question',
-            'answer': 'mock_answer'}],
+        expected = [{
+            'questions': [{
+                'name': 'mock_question',
+                'answer': 'mock_answer'
+            }],
             'brand': 'visa',
             'file_name': 'mock_file_content ',
             'file_url': ' mock_file_id',
             'assistant_url': 'https://meli-gpt.adminml.com/c/new?provider=MeLi&model=mock_name',
-            'domain_name': 'mock_name'}])
+            'domain_name': 'mock_name',
+            'share_link': 'mock_share_link'
+        }]
+        self.assertEqual(results, expected)
+
 
     def test_analyze(self):
         """Test analyze"""
