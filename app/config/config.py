@@ -11,7 +11,6 @@ from dataclasses import dataclass
 
 from melitk import config
 
-
 @dataclass
 class Worker:
     """This class represents a Worker object"""
@@ -120,14 +119,16 @@ class MandateFolder:
 
     visa: str
     mastercard: str
+    analyse: str
     
     @staticmethod
     def from_dict(obj: dict) -> "MandateFolder":
         """Converts a dictionary to a MandateFolder"""
         _visa = obj.get("visa")
         _mastercard = obj.get("mastercard")
+        _analyse = obj.get("analyse")
 
-        return MandateFolder(_visa, _mastercard)
+        return MandateFolder(_visa, _mastercard, _analyse)
 
 @dataclass
 class Configuration:

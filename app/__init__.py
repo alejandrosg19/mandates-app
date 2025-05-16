@@ -125,6 +125,7 @@ def create_app():
         drive_client,
         configuration.llm,
         configuration.insight_service,
+        configuration.mandate_folder.analyse,
     )
 
     releases_bp = release.ReleaseBlueprint(

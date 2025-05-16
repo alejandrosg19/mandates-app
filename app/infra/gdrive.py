@@ -13,30 +13,42 @@ from googleapiclient.errors import HttpError
 logger = logging.getLogger(__name__)
 
 
-def _upload_file(
+def upload_file(
     drive_service: discovery.Resource,
     file_name: str,
     file_path: str,
     parent_id: str = None,
+    shareable_link: bool = False,
 ) -> None:
     """Upload a single file to Google Drive."""
     file_metadata = {"name": file_name}
     if parent_id:
-        file_metadata["parents"] = [parent_id]  # type: ignore
-
+        file_metadata["parents"] = [parent_id]
     media = MediaFileUpload(file_path, resumable=True)
     logger.info(
         "Uploading file to Google Drive",
         extra={"tags": {"file_name": file_name, "parent_id": parent_id}},
     )
     try:
-        drive_service.files().create(
+        file = drive_service.files().create(
             body=file_metadata, media_body=media, fields="id"
         ).execute()
+        file_id = file.get("id")
         logger.info(
             "File uploaded successfully",
             extra={"tags": {"file_name": file_name, "parent_id": parent_id}},
         )
+        if shareable_link:
+            drive_service.permissions().create(
+                fileId=file_id,
+                body={"type": "anyone", "role": "reader"},
+            ).execute()
+
+            file_info = drive_service.files().get(
+                fileId=file_id, fields="webViewLink"
+            ).execute()
+            return file_info.get("webViewLink")
+        return None
     except HttpError as e:
         logger.error(
             "Error uploading file to Google Drive",
@@ -116,7 +128,7 @@ def _upload_folder(
         for item in os.listdir(folder_path):
             item_path = os.path.join(folder_path, item)
             if os.path.isfile(item_path):
-                _upload_file(drive_service, item, item_path, folder_id)
+                upload_file(drive_service, item, item_path, folder_id)
             elif os.path.isdir(item_path):
                 _upload_folder(drive_service, item_path, folder_id)
 
