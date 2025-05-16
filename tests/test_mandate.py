@@ -83,7 +83,7 @@ class TestMandateService(unittest.TestCase):
 
         # Assert
         self.assertEqual(answer, 'no')
-        
+
     def test_analize(self):
         """Test _analize"""
         # Arrange
@@ -91,29 +91,24 @@ class TestMandateService(unittest.TestCase):
         questions = [Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
 
         # Act
-        with patch('app.infra.gdrive.upload_file', return_value=None):
+        with patch('app.infra.gdrive.upload_file', return_value='mock_share_link'):
             results = self.service_mock._analize(domains, questions, 1)
 
         # Assert
-        self.assertEqual(
-            results,
-            {
-                "elements": [
-                    {
-                        'questions': [{
-                            'name': 'mock_question',
-                            'answer': 'mock_answer'
-                        }],
-                        'brand': 'visa',
-                        'file_name': 'mock_file_content ',
-                        'file_url': ' mock_file_id',
-                        'assistant_url': 'https://meli-gpt.adminml.com/c/new?provider=MeLi&model=mock_name',
-                        'domain_name': 'mock_name'
-                    }
-                ],
-                "share_link": None
-            }
-        )
+        expected = [{
+            'questions': [{
+                'name': 'mock_question',
+                'answer': 'mock_answer'
+            }],
+            'brand': 'visa',
+            'file_name': 'mock_file_content ',
+            'file_url': ' mock_file_id',
+            'assistant_url': 'https://meli-gpt.adminml.com/c/new?provider=MeLi&model=mock_name',
+            'domain_name': 'mock_name',
+            'share_link': 'mock_share_link'
+        }]
+        self.assertEqual(results, expected)
+
 
     def test_analyze(self):
         """Test analyze"""

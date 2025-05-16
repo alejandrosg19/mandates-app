@@ -160,13 +160,12 @@ class Service:
                 self._export_analysis_to_csv(data, tmp.name)
                 csv_name = f"release_{releases_id}_mandate_analysis_{int(time.time())}.csv"
                 share_link = gdrive.upload_file(self.drive_client, csv_name, tmp.name, self.mandate_folder, shareable_link=True)
+                for row in data:
+                    row["share_link"] = share_link
                 os.unlink(tmp.name)
         else:
             logger.warning("No Google Drive folder ID found for CSV upload.")
-        return {
-            "elements": data,
-            "share_link": share_link
-        }
+        return data
 
     def analyze(self, analyze_id: str, releases_id: int) -> None:
         """Analizes all mandates related to the given releases"""
