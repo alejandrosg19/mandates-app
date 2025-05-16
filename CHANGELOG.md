@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.4] - 2025-05-16
+
 ### Fixed
 
 - Fix change way ro return shared link value
