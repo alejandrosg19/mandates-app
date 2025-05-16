@@ -9,6 +9,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Fix change way ro return shared link value
 - Fix bug button not found [`BARI-20285`](https://mercadolibre.atlassian.net/browse/BARI-20285)
 - Fix error timeout in scope [`BARI-19695`](https://mercadolibre.atlassian.net/browse/BARI-19695)
 
