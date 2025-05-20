@@ -200,11 +200,16 @@ class Service:
             writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
             writer.writeheader()
             for domain in data:
+                file_url = domain.get("file_url", "").replace('"', '""')
+                file_name = domain.get("file_name", "").replace('"', '""')
+                assistant_url = domain.get("assistant_url", "").replace('"', '""')
+                brand = domain.get("brand", "").replace('"', '""')
+
                 row = {
-                    "Bandera": domain.get("brand", ""),
+                    "Bandera": brand,
                     "Domain": domain.get("domain_name", ""),
-                    "Mandate": f'=HYPERLINK("{domain.get("file_url", "")}", "{domain.get("file_name", "")}")',
-                    "Assistance": f'=HYPERLINK("{domain.get("assistant_url", "")}", "{domain.get("brand", "")}")',
+                    "Mandate": f'=HYPERLINK("{file_url}";"{file_name}")',
+                    "Assistance": f'=HYPERLINK("{assistant_url}";"assistant_url")',
                 }
 
                 answers = {q.get("name", ""): q.get("answer", "") for q in domain.get("questions", [])}
