@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.6] - 2025-05-20
+
+### Fixed
+
+- Fix trailing spaces in the column names of the 'users' table
+
 ## [0.4.5] - 2025-05-20
 
 ### Fixed

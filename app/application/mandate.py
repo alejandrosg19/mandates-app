@@ -193,7 +193,9 @@ class Service:
         """Exports analysis data to a CSV file with dynamic question columns and hyperlinks."""
         question_names = set()
         for q in data[0].get("questions", []):
-            question_names.add(q.get("name", ""))
+            name = q.get("name", "").strip()
+            if name:
+                question_names.add(name)
 
         fieldnames = ["Bandera", "Mandate", "Domain", "Assistance"] + list(question_names)
         with open(csv_path, "w", newline="", encoding="utf-8") as csvfile:
