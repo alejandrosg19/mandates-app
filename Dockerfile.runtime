@@ -1,4 +1,4 @@
-FROM hub.furycloud.io/mercadolibre/distroless-python:3.12-mini-apk
+FROM hub.furycloud.io/mercadolibre/distroless-python:3.11-mini-apk
 
 ENV LD_LIBRARY_PATH=/usr/lib:/app/libraries
 ENV XDG_CONFIG_HOME=/tmp/.chromium

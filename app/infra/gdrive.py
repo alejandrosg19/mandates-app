@@ -1,13 +1,14 @@
 # type: ignore[misc]
 # pylint: disable=W0703,E1131
-"""Google drive upload functionality"""
+"""Google drive functionality for file operations"""
 
 import os
 import time
 from melitk import logging
 from googleapiclient import discovery
-from googleapiclient.http import MediaFileUpload
+from typing import List, Dict, Optional
 from googleapiclient.errors import HttpError
+from googleapiclient.http import MediaFileUpload
 
 
 logger = logging.getLogger(__name__)
@@ -145,9 +146,7 @@ def _upload_folder(
         raise
 
 
-def _find_folder_id_by_name(
-    drive_service: discovery.Resource, folder_name: str
-) -> (str | None):
+
     query = (
         f"mimeType = 'application/vnd.google-apps.folder' and name = '{folder_name}'"
     )
@@ -183,30 +182,91 @@ def _find_folder_id_by_name(
         )
         raise
 
+
 def upload_folder(
     drive_service: discovery.Resource, folder_path: str, parent_id: str = None
 ) -> str:
     """Recursively upload a folder to Google Drive. It retries 5 times if there is an error"""
     retry = 0
     max_retries = 5
+    retry_delay = 5
     while True:
         try:
             created_folder_id = _upload_folder(drive_service, folder_path, parent_id)
             break
-        except Exception as exception:
-            logger.error(
-                "an unexpected error has occurred while uploading to folder",
-                extra={"tags": {"error", exception}},
-            )
-            # if an error occurrs, then delete prymary folder
-            folder_name = os.path.basename(folder_path)
-            folder_id = _find_folder_id_by_name(drive_service, folder_name)
-            if folder_id:
-                drive_service.files().delete(fileId=folder_id).execute()
+        except Exception as error:
+            time.sleep(retry_delay)
+            if retry == max_retries - 1:
+                logger.error(f"Error uploading folder {folder_path}: {error}")
+                raise error
 
-            time.sleep(5)  # sleep 5 seconds before retry
+            time.sleep(5)
             retry += 1
             if max_retries == retry:
                 raise
 
     return created_folder_id
+
+
+def find_folder_by_name(
+    drive_service: discovery.Resource, 
+    folder_name: str, 
+    parent_id: str = None
+) -> Optional[str]:
+    """Find a folder by name within a parent folder.
+    
+    Args:
+        drive_service: Google Drive service instance
+        folder_name: Name of the folder to find
+        parent_id: ID of the parent folder. If None, searches in all folders
+        
+    Returns:
+        The ID of the found folder or None if not found
+    """
+    if parent_id:
+        query = f"name = '{folder_name}' and '{parent_id}' in parents and "\
+               f"mimeType = 'application/vnd.google-apps.folder' and trashed=false"
+    else:
+        query = f"name = '{folder_name}' and "\
+               f"mimeType = 'application/vnd.google-apps.folder' and trashed=false"
+        
+    try:
+        results = drive_service.files().list(q=query, fields="files(id, name)").execute()
+        folders = results.get('files', [])
+        
+        if not folders:
+            logger.warning(f"Folder '{folder_name}' not found")
+            return None
+        
+        return folders[0]['id']
+    except Exception as e:
+        logger.error(f"Error finding folder by name: {str(e)}")
+        return None
+
+
+def get_files_in_folder(
+    drive_service: discovery.Resource,
+    folder_id: str,
+    file_type: str = None
+) -> List[Dict]:
+    """Get files within a folder.
+    
+    Args:
+        drive_service: Google Drive service instance
+        folder_id: ID of the folder to list files from
+        file_type: Optional MIME type filter
+        
+    Returns:
+        List of file metadata objects
+    """
+    query = f"'{folder_id}' in parents and trashed=false"
+    
+    if file_type:
+        query += f" and mimeType = '{file_type}'"
+        
+    try:
+        results = drive_service.files().list(q=query, fields="files(id, name)").execute()
+        return results.get('files', [])
+    except Exception as e:
+        logger.error(f"Error listing files in folder: {str(e)}")
+        return []

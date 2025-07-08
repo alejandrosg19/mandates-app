@@ -126,6 +126,7 @@ def create_app():
         configuration.llm,
         configuration.insight_service,
         configuration.mandate_folder.analyse,
+        release_service=releases_service,
     )
 
     releases_bp = release.ReleaseBlueprint(

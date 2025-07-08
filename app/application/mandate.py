@@ -1,29 +1,38 @@
 # type: ignore[attr-defined]
 # pylint: disable=R0902, R0913, E1136
-"""Class for mandate analisis"""
+"""Class for mandate analysis"""
 
 import os
 import csv
 import time
 import tempfile
+import concurrent.futures
 from melitk import logging
+from app.infra import genai
+from app.infra import gdrive
 from app.config import config
 from app.infra import assistants
+from typing import List, Dict, Any
 from app.application import analysis
+from app.application import release
 from googleapiclient import discovery
 from app.domain.question import Question
-from app.domain.insight_domain import InsightDomain
 from app.storage.question import AbstractQuestionRepository
 from app.storage.insight_domain import AbstractInsightDomainRepository
-from app.infra import gdrive
 
 logger = logging.getLogger(__name__)
 
-class MandateAnalisisError(assistants.AIAssistantError):
-    """Represents an error when an analisis of a mandate was not posible becasue of an error"""
+class MandateAnalysisError(Exception):
+    """Represents an error that occurs during mandate analysis"""
 
 class Service:
-    """Class to interact with fury AI Assistant for mandates analizing"""
+    """Service for analyzing mandates using LLM technology
+    
+    This service handles the analysis of mandate documents, extracting information 
+    by asking structured questions using a Language Model API. It supports retrieving
+    mandate files from Google Drive folders and processing both Mastercard and Visa
+    brands in a consistent way.
+    """
 
     _PROMPT = (
         "You are an AI assistant specialized in answering questions from the provided context.\n"
@@ -59,8 +68,22 @@ class Service:
         llm_config: config.LLM,
         insight_service_config: config.InsightService,
         mandate_folder: str,
+        release_service: release.Service,
     ) -> None:
-        self.assistant = assistant
+        """Initialize the MandateService with required dependencies.
+        
+        Args:
+            assistant: Legacy AI assistant (kept for backward compatibility)
+            analysis_service: Service for managing analysis results
+            domain_repository: Repository for domain entities
+            question_repository: Repository for question entities
+            drive_client: Google Drive API client
+            llm_config: LLM configuration parameters
+            insight_service_config: Insight service configuration
+            mandate_folder: Google Drive folder ID containing mandate files
+            release_service: Release service
+        """
+        self.assistant = assistant  # Kept for backward compatibility
         self.analysis_service = analysis_service
         self.domain_repository = domain_repository
         self.question_repository = question_repository
@@ -68,18 +91,122 @@ class Service:
         self.llm_config = llm_config.__dict__
         self.insight_service_config = insight_service_config
         self.mandate_folder = mandate_folder
+        self.release_service = release_service
+        
+        # Initialize the LLM client for direct LLM interactions
+        self.llm_client = genai.GenAIClient(llm_config.__dict__)
+    
 
+    def analyze(self, analyze_id: str, releases_id: int) -> None:
+        """Analyze mandates for a specific release.
+        
+        This method handles the full analysis workflow:
+        1. Retrieves all questions from the repository
+        2. Creates an initial analysis record
+        3. Gets the period folder name based on the release
+        4. Performs the analysis using the _analize method
+        5. Updates the analysis record with the results
+        
+        Args:
+            analyze_id: Unique identifier for this analysis
+            releases_id: ID of the release to analyze
+            
+        Raises:
+            Exception: If analysis fails, after updating analysis status
+        """
+        logger.info(f"Starting mandate analysis for release {releases_id}")
+        questions = self.question_repository.find_all()
+        empty_list: list[dict[str, str]] = []
+        
+        self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
+        release_obj = self.release_service.get_release_by_id(releases_id)
+        period_folder = release_obj.name
+        
+        try:
+            result = self._analize(questions, period_folder, releases_id)
+            self.analysis_service.update_analysis(
+                analyze_id, releases_id, "finished", result
+            )
+            
+            logger.info(f"Successfully completed analysis for release {releases_id}")
+            
+        except MandateAnalysisError as mandate_error:
+            logger.error(f"Mandate analysis failed: {str(mandate_error)}")
+            
+            self.analysis_service.update_analysis(
+                analyze_id, releases_id, "failed", empty_list
+            )
+            
+            raise mandate_error
+            
+        except Exception as generic_error:
+            logger.error(f"Unexpected error during mandate analysis: {str(generic_error)}")
+            
+            self.analysis_service.update_analysis(
+                analyze_id, releases_id, "failed", empty_list
+            )
+            
+            raise MandateAnalysisError(f"Analysis failed due to unexpected error: {str(generic_error)}") from generic_error
+        
     def ask_question(
         self,
-        conversation_id: str,
         question: str,
         additional_prompt: str,
-        yes_no_prompt: bool,
+        yes_no_prompt: bool = False,
+        context: str = None,
+        max_retries: int = 2
     ) -> str:
-        """Asks a question to the AI Assistant"""
-        complete_prompt = Service._PROMPT % (additional_prompt)
-        answer = self.assistant.chat(conversation_id, question, complete_prompt)
+        """Ask a question using direct LLM API.
+        
+        Args:
+            question: Question to ask
+            additional_prompt: Additional instructions for the model
+            yes_no_prompt: Whether to format response as yes/no
+            context: Document context (for direct LLM approach)
+            max_retries: Maximum number of retries for LLM calls
+            
+        Returns:
+            Answer as a string
+            
+        Raises:
+            MandateAnalysisError: If all retries fail
+        """
 
+
+        if not question or not context:
+            raise MandateAnalysisError("question and context are required for assistant approach")
+        
+        complete_prompt = Service._PROMPT % (additional_prompt)
+        prompt_message = complete_prompt.format(
+            context=context,
+            chat_history="",
+            question=question
+        )
+        
+        messages = [{"role": "user", "content": prompt_message}]
+        retry_count = 0
+        last_error = None
+        
+        while retry_count <= max_retries:
+            try:
+                response = self.llm_client.generate_response(messages)
+                answer = response["messages"][0]["content"]
+                break
+                
+            except Exception as e:
+                retry_count += 1
+                last_error = e
+                logger.warning(f"LLM request attempt {retry_count} failed: {str(e)}")
+                
+                if retry_count > max_retries:
+                    break
+                    
+                time.sleep(2)
+        
+        if retry_count > max_retries:
+            logger.error(f"All LLM requests failed after {max_retries} attempts")
+            raise MandateAnalysisError(f"Failed to generate LLM response: {str(last_error)}")
+    
         if yes_no_prompt:
             lower_answer = answer.lower()
             answer_yes = (
@@ -90,105 +217,215 @@ class Service:
             return "Sí" if answer_yes else "No"
 
         return answer
-
-    def _analize(
-        self,
-        domains: list[InsightDomain],
-        questions: list[Question],
-        releases_id: int,
-    ):
-        """Asks questions in the domain"""
-        data = []
-        for domain in domains:
-            retries  = self.insight_service_config.retry_count
-            while retries > 0:
+         
+    def _process_question(self, question: Question, file_content: str) -> Dict[str, str]:
+        """Process a single question for a mandate file.
+        
+        Args:
+            question: Question to process
+            file_content: Content of the mandate file
+            
+        Returns:
+            Question-answer dictionary
+        """
+        try:
+            answer = self.ask_question(
+                question=question.question,
+                additional_prompt=question.prompt,
+                yes_no_prompt=question.yes_or_no,
+                context=file_content,
+            )
+            
+            return {
+                "name": question.name,
+                "answer": answer,
+            }
+            
+        except Exception as e:
+            logger.error(f"Error generating response for question '{question.name}': {str(e)}")
+            return {
+                "name": question.name,
+                "answer": f"Error: Failed to generate response. {str(e)}",
+            }
+    
+    def _process_questions_for_mandate(self, questions: List[Question], file_content: str, brand: str, file_name: str) -> List[Dict[str, str]]:
+        """Process all questions for a single mandate file using parallel processing.
+        
+        Args:
+            questions: List of questions to process
+            file_content: Content of the mandate file
+            brand: Brand of the mandate (Mastercard or Visa)
+            file_name: Name of the mandate file being processed
+            
+        Returns:
+            List of question-answer dictionaries
+        """
+        logger.info(f"Starting to process questions for mandate: {file_name} (Brand: {brand})")
+        filtered_questions = [q for q in questions if brand.lower() == q.brand.lower()]
+        
+        if not filtered_questions:
+            logger.warning(f"No questions found for brand: {brand} for mandate: {file_name}")
+            return []
+        
+        filtered_questions.sort(key=lambda q: q.id)
+        results_with_id = []
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            futures = {executor.submit(self._process_question, question, file_content): question 
+                      for question in filtered_questions}
+            
+            for future in concurrent.futures.as_completed(futures):
+                question = futures[future]
                 try:
-                    domain_result: dict[str, str] = {}
-                    domain_result["questions"] = []
-                    conversation_id = self.assistant.create_conversation(
-                        domain.name, True, Service._PROMPT % (""), self.llm_config
-                    )
+                    result = future.result()
+                    results_with_id.append((question.id, result))
+                except Exception as e:
+                    logger.error(f"Error processing question '{question.name}' (ID: {question.id}): {str(e)}")
+                    results_with_id.append((question.id, {
+                        "name": question.name,
+                        "answer": f"Error: Failed to generate response. {str(e)}",
+                    }))
+        
+        results_with_id.sort(key=lambda x: x[0])
+        mandate_questions = [result for _, result in results_with_id]
+        logger.info(f"Finished processing all questions for mandate: {file_name}")
+        
+        return mandate_questions
+            
+    def _analize(self, questions: List[Question], period_folder_name: str = None, release_id: int = None) -> List[Dict[str, Any]]:
+        """Analyze mandates processing files and ask questions
+        
+        Args:
+            questions: List of questions to ask about each mandate
+            period_folder_name: Name of the period folder containing mandate files
+            release_id: ID of the release to analyze
+            
+        Returns:
+            List of analysis results
+            
+        Raises:
+            MandateAnalysisError: If analysis fails or no data is generated
+        """
+        data = []
+        
+        if not period_folder_name:
+            raise MandateAnalysisError("Period folder name is required")
+            
+        try:
+            period_folder_id = gdrive.find_folder_by_name(self.drive_client, period_folder_name, self.mandate_folder)
+            if not period_folder_id:
+                raise MandateAnalysisError(f"Period folder '{period_folder_name}' not found")
+                
+            txt_folder_id = gdrive.find_folder_by_name(self.drive_client, "TXT", period_folder_id)
+            if not txt_folder_id:
+                raise MandateAnalysisError(f"TXT folder not found in period folder '{period_folder_name}'")
 
-                    for question in questions:
-                        if domain.brand != question.brand:
-                            continue
-
-                        question_results = {
-                            "name": question.name,
-                            "answer": self.ask_question(
-                                conversation_id,
-                                question.question,
-                                question.prompt,
-                                question.yes_or_no,
-                            ),
-                        }
-                        domain_result["questions"].append(question_results)
-                        domain_result["brand"] = domain.brand
-
-                    domain_info = self.assistant.get_domain_info(domain.name)
-                    logger.info(f"Domain info: {domain_info}", extra={"tags": {"method": "_analize"}})
-                    file_info = domain_info.sources[0].extra_data[0]
-
-                    content = self.read_file_from_drive(file_info.document_id).split("\n")
-
-                    domain_result["file_name"] = content[0].replace("Title: ", "")
-                    domain_result["file_url"] = content[1].replace("url: ", "").replace("URL: ", "")
-                    domain_result["assistant_url"] = (
-                        f"https://meli-gpt.adminml.com/c/new?provider=MeLi&model={domain.name.lower()}"
-                    )
-                    domain_result["domain_name"] = domain.name
-
-                    data.append(domain_result)
-                    break
-                except assistants.AIAssistantError as assistant_error:
-                    retries -= 1
+            for brand in ["Mastercard", "Visa"]:
+                brand_folder_id = gdrive.find_folder_by_name(self.drive_client, brand, txt_folder_id)
+                if not brand_folder_id:
+                    logger.warning(f"Brand folder for '{brand}' not found in '{period_folder_name}/TXT'")
+                    continue
                     
-                    if retries == 0:
-                        raise MandateAnalisisError(
-                            f"An error ocurred while consulting domain {domain}"
-                        ) from assistant_error
-                    else:
-                        logger.warning(
-                            f"Retrying domain {domain.name} due to error: {assistant_error}"
-                        )
-                        time.sleep(self.insight_service_config.retry_delay / 1000)
+                mandate_files = gdrive.get_files_in_folder(self.drive_client, brand_folder_id)
+                
+                logger.info(f"Found {len(mandate_files)} mandate files for {brand}")
+                
+                for mandate_file in mandate_files:
+                    try:
+                        file_content = self.drive_client.files().get_media(fileId=mandate_file['id']).execute().decode('utf-8')
+                        
+                        file_name, file_url = self._extract_metadata_from_file_content(file_content, mandate_file['name'])
+                        domain_name = f"{brand}-{mandate_file['name']}".lower().replace(" ", "-")
 
-        logger.info(f"Data example: {data[0]}")
-        share_link = None
-        if data and self.mandate_folder:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
-                self._export_analysis_to_csv(data, tmp.name)
-                csv_name = f"release_{releases_id}_mandate_analysis_{int(time.time())}.csv"
-                share_link = gdrive.upload_file(self.drive_client, csv_name, tmp.name, self.mandate_folder, shareable_link=True)
-                for row in data:
-                    row["share_link"] = share_link
-                os.unlink(tmp.name)
-        else:
-            logger.warning("No Google Drive folder ID found for CSV upload.")
+                        logger.info(f"Processing mandate file: {file_name}")
+                        mandate_questions = self._process_questions_for_mandate(questions, file_content, brand, file_name)
+                        
+                        result = {
+                            "file_name": file_name,
+                            "file_url": file_url,
+                            "domain_name": domain_name,
+                            "brand": brand,
+                            "questions": mandate_questions,
+                        }
+                        
+                        data.append(result)
+                        
+                    except Exception as e:
+                        logger.error(f"Error processing mandate file {mandate_file['name']}: {str(e)}")
+                        continue
+                        
+        except Exception as e:
+            logger.error(f"Error analyzing mandates: {str(e)}")
+            raise MandateAnalysisError(f"An error occurred while analyzing mandates: {str(e)}") from e
+
+        if not data:
+            logger.warning("No mandate data was generated")
+            raise MandateAnalysisError("No mandate data could be generated")
+        
+        logger.info(f"Generated analysis data for {len(data)} mandates")
+        
+        self._export_results_to_csv(data, release_id)
         return data
 
-    def analyze(self, analyze_id: str, releases_id: int) -> None:
-        """Analizes all mandates related to the given releases"""
-        domains = self.domain_repository.find_all_by_releases_id(releases_id)
-        questions = self.question_repository.find_all()
-        empty_list: list[dict[str, str]] = []
-        self.analysis_service.create_analysis(analyze_id, releases_id, empty_list)
+    def _extract_metadata_from_file_content(self, file_content: str, file_name: str) -> tuple:
+        """Extract metadata from file content.
+        
+        Args:
+            file_content: The content of the file
+            file_name: The name of the file as fallback
+            
+        Returns:
+            Tuple of (file_name, file_url)
+        """
+        content_lines = file_content.split("\n")
+            
+        title = file_name
+        if content_lines and content_lines[0].startswith("Title: "):
+            title = content_lines[0].replace("Title: ", "").strip()
+        
+        url = ""
+        if len(content_lines) > 1 and ("url:" in content_lines[1].lower() or "URL:" in content_lines[1]):
+            url = content_lines[1].replace("url: ", "").replace("URL: ", "").strip()
+        
+        return (title, url)
+
+    def _export_results_to_csv(self, data: list, release_id: int) -> str:
+        """Export analysis results to CSV and upload to Google Drive.
+        
+        Args:
+            data: Analysis results to export
+            release_id: ID of the release to export
+            
+        Returns:
+            The shareable link to the uploaded CSV file, or None if export fails
+        """
+        if not data or not self.mandate_folder:
+            logger.warning("No data or mandate folder provided for CSV export")
+            return None
+            
         try:
-            result = self._analize(domains, questions, releases_id)
-            self.analysis_service.update_analysis(
-                analyze_id, releases_id, "finished", result
-            )
-        except Exception as thrown_exception:
-            self.analysis_service.update_analysis(
-                analyze_id, releases_id, "failed", empty_list
-            )
-            raise thrown_exception
-
-    def read_file_from_drive(self, file_id: str) -> str:
-        """Reads a file from the drive"""
-        contents = self.drive_client.files().get_media(fileId=file_id).execute()
-        return contents.decode()
-
+            share_link = None
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
+                self._export_analysis_to_csv(data, tmp.name)
+                csv_name = f"release_{release_id}_mandate_analysis_{int(time.time())}.csv"
+                share_link = gdrive.upload_file(
+                    self.drive_client, 
+                    csv_name, 
+                    tmp.name, 
+                    self.mandate_folder, 
+                    shareable_link=True
+                )
+                
+                for row in data:
+                    row["share_link"] = share_link
+                    
+                os.unlink(tmp.name)
+                
+            return share_link
+            
+        except Exception as e:
+            logger.error(f"Error exporting results to CSV: {str(e)}")
+            return None
+    
     def _export_analysis_to_csv(self, data: list, csv_path: str):
         """Exports analysis data to a CSV file with dynamic question columns and hyperlinks."""
         question_names = set()
