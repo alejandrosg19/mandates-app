@@ -3,6 +3,7 @@
 """Test cases for MandateService"""
 
 import unittest
+import datetime as dt
 from unittest.mock import patch
 from unittest.mock import Mock, MagicMock, ANY
 
@@ -11,6 +12,7 @@ from app.infra import assistants
 from app.application import mandate
 from app.application import release
 from app.domain.question import Question
+from app.domain.mandate import Mandate
 from app.domain.insight_domain import InsightDomain
 
 class TestMandateService(unittest.TestCase):
@@ -36,16 +38,18 @@ class TestMandateService(unittest.TestCase):
             retry_count=2
         )
         self.release_service_mock = Mock(spec=release.Service)
+        self.mandate_repository_mock = Mock()
         self.service_mock = mandate.Service(
-            self.assistant_mock,
-            self.analysis_service_mock,
-            self.domain_repository_mock,
-            self.question_repository_mock,
-            self.drive_client_mock,
-            self.llm_config_mock,
-            self.insight_service_config_mock,
+            analysis_service=self.analysis_service_mock,
+            domain_repository=self.domain_repository_mock,
+            question_repository=self.question_repository_mock,
+            drive_client=self.drive_client_mock,
+            llm_config=self.llm_config_mock,
+            insight_service_config=self.insight_service_config_mock,
             mandate_folder="mock_mandate_folder",
-            release_service=self.release_service_mock
+            release_service=self.release_service_mock,
+            conversation_service=None,
+            mandate_repository=self.mandate_repository_mock
         )
         self.service_mock.read_file_from_drive = MagicMock(return_value='mock_file_content \n mock_file_id')
         
@@ -53,7 +57,7 @@ class TestMandateService(unittest.TestCase):
 
     def test_ask_question(self):
         """Test ask_question with LLM approach"""
-        # given
+        # Arrange
         question = 'The mandate is mandatory?'
         additional_prompt = 'Please provide a detailed answer.'
         context = 'This is a sample document for testing.'
@@ -62,7 +66,7 @@ class TestMandateService(unittest.TestCase):
         mock_response = {"messages": [{"content": "This is a detailed answer"}]}
         self.service_mock.llm_client.generate_response = MagicMock(return_value=mock_response)
 
-        # when
+        # Act
         answer = self.service_mock.ask_question(
             question=question,
             additional_prompt=additional_prompt,
@@ -70,7 +74,7 @@ class TestMandateService(unittest.TestCase):
             yes_no_prompt=yes_no_prompt
         )
 
-        # then
+        # Assert
         self.assertEqual(answer, 'This is a detailed answer')
         self.service_mock.llm_client.generate_response.assert_called_once()
         
@@ -95,7 +99,7 @@ class TestMandateService(unittest.TestCase):
 
     def test_ask_question_message_formatting(self):
         """Test ask_question message formatting"""
-        # given
+        # Arrange
         question = 'Is this document relevant?'
         additional_prompt = 'Consider the mandate context.'
         context = 'This is a sample document for testing.'
@@ -103,14 +107,14 @@ class TestMandateService(unittest.TestCase):
         mock_response = {"messages": [{"content": "Yes, this document is relevant."}]}
         self.service_mock.llm_client.generate_response = MagicMock(return_value=mock_response)
         
-        # when
+        # Act
         answer = self.service_mock.ask_question(
             question=question,
             additional_prompt=additional_prompt,
             context=context
         )
         
-        # then
+        # Assert
         self.assertEqual(answer, "Yes, this document is relevant.")
         
         expected_prompt = self.service_mock._PROMPT % additional_prompt
@@ -123,7 +127,7 @@ class TestMandateService(unittest.TestCase):
 
     def test_ask_question_llm_retry(self):
         """Test ask_question LLM retries on failure"""
-        # given
+        # Arrange
         question = 'Test question'
         additional_prompt = 'Test prompt'
         context = 'Test context'
@@ -135,7 +139,7 @@ class TestMandateService(unittest.TestCase):
             {"messages": [{"content": "Success after retry"}]}
         ]
         
-        # when
+        # Act
         with patch('time.sleep') as mock_sleep: 
             answer = self.service_mock.ask_question(
                 question=question,
@@ -144,14 +148,14 @@ class TestMandateService(unittest.TestCase):
                 max_retries=max_retries
             )
         
-        # then
+        # Assert
         self.assertEqual(answer, "Success after retry")
         self.assertEqual(self.service_mock.llm_client.generate_response.call_count, 2)
         mock_sleep.assert_called_once()
         
     def test_ask_question_llm_all_retries_fail(self):
         """Test ask_question when all LLM retries fail"""
-        # given
+        # Arrange
         question = 'Test question'
         additional_prompt = 'Test prompt'
         context = 'Test context'
@@ -159,7 +163,7 @@ class TestMandateService(unittest.TestCase):
 
         self.service_mock.llm_client.generate_response = MagicMock(side_effect=Exception("API error"))
         
-        # when/then
+        # Act & Assert
         with patch('time.sleep'):
             with self.assertRaises(mandate.MandateAnalysisError) as context:
                 self.service_mock.ask_question(
@@ -174,7 +178,7 @@ class TestMandateService(unittest.TestCase):
 
     def test_ask_question_yes_no_responses(self):
         """Test ask_question with yes_no_prompt for different answers"""
-        # given
+        # Arrange
         question = 'Is the mandate mandatory?'
         additional_prompt = 'Test prompt'
         context = 'Test context'
@@ -217,7 +221,7 @@ class TestMandateService(unittest.TestCase):
 
     def test_analize(self):
         """Test _analize"""
-        # given
+        # Arrange
         questions = [Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
         
         with patch('app.infra.gdrive.find_folder_by_name') as mock_find_folder, \
@@ -235,17 +239,19 @@ class TestMandateService(unittest.TestCase):
             mock_get_files.return_value = [{'id': 'mock_file_id', 'name': 'mock_mandate_file'}]
             self.service_mock.drive_client.files().get_media().execute().decode.return_value = 'mock_file_content \n mock_file_id'
             
-            # when
+            # Act
             results = self.service_mock._analize(questions, "1")
 
-        # then
+        # Assert
         self.assertEqual(len(results), 2)
         for result in results:
             self.assertEqual(result['share_link'], 'mock_share_link')
             
         visa_result = next((item for item in results if item['brand'] == 'Visa'), None)
         self.assertIsNotNone(visa_result)
-        self.assertEqual(visa_result['domain_name'], 'visa-mock_mandate_file')
+        self.assertIsNotNone(visa_result['mandate_id'])
+        self.assertTrue(len(visa_result['mandate_id']) > 0)
+        self.assertTrue(all(c in '0123456789abcdef' for c in visa_result['mandate_id']))
         
         visa_questions = visa_result.get('questions', [])
         self.assertTrue(len(visa_questions) > 0)
@@ -256,32 +262,32 @@ class TestMandateService(unittest.TestCase):
 
     def test_analyze(self):
         """Test analyze"""
-        # given
+        # Arrange
         analyze_id = 'mock_analyze_id'
         releases_id = 1
         self.service_mock._analize = MagicMock(return_value=[{'mock_key': 'mock_value'}])
 
-        # when
+        # Act
         self.service_mock.analyze(analyze_id, releases_id)
 
-        # then
+        # Assert
         self.service_mock.analysis_service.create_analysis.assert_called_once_with(analyze_id, releases_id, [])
         self.service_mock.analysis_service.update_analysis.assert_called_once_with(analyze_id, releases_id, "finished", [{'mock_key': 'mock_value'}])
 
     def test_read_file_from_drive(self):
         """Test read_file_from_drive"""
-        # given
+        # Arrange
         file_id = 'mock_file_id'
 
-        # when
+        # Act
         content = self.service_mock.read_file_from_drive(file_id)
 
-        # then
+        # Assert
         self.assertEqual(content, 'mock_file_content \n mock_file_id')
         
     def test_process_question(self):
         """Test _process_question method"""
-        # given
+        # Arrange
         question = Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)
         file_content = "This is a sample mandate document for testing."
         
@@ -289,10 +295,10 @@ class TestMandateService(unittest.TestCase):
         self.service_mock.ask_question = MagicMock(return_value="mock_answer")
         
         try:
-            # when
+            # Act
             result = self.service_mock._process_question(question, file_content)
             
-            # then
+            # Assert
             self.assertEqual(result["name"], "mock_question")
             self.assertEqual(result["answer"], "mock_answer")
 
@@ -307,16 +313,16 @@ class TestMandateService(unittest.TestCase):
         
     def test_process_question_yes_no(self):
         """Test _process_question method with yes/no question"""
-        # given
+        # Arrange
         question = Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', True, None, None, None)
         file_content = "This is a sample mandate document for testing."
 
         self.service_mock.ask_question = MagicMock(return_value="Yes")
         
-        # when
+        # Act
         result = self.service_mock._process_question(question, file_content)
         
-        # then
+        # Assert
         self.assertEqual(result["name"], "mock_question")
         self.assertEqual(result["answer"], "Yes")
         
@@ -337,7 +343,7 @@ class TestMandateService(unittest.TestCase):
         
     def test_process_questions_for_mandate(self):
         """Test _process_questions_for_mandate method"""
-        # given
+        # Arrange
         questions = [
             Question(1, "visa", 'question1', 'mock_domain', 'mock_status', False, None, None, None),
             Question(2, "mastercard", 'question2', 'mock_domain', 'mock_status', False, None, None, None),
@@ -351,10 +357,10 @@ class TestMandateService(unittest.TestCase):
             {"name": "question3", "answer": "Yes"}
         ])
         
-        # when
+        # Act
         results = self.service_mock._process_questions_for_mandate(questions, file_content, brand, "test.txt")
         
-        # then
+        # Assert
         self.assertEqual(len(results), 2)
         self.assertEqual(results[0]["name"], "question1")
         self.assertEqual(results[0]["answer"], "answer1")
@@ -363,14 +369,14 @@ class TestMandateService(unittest.TestCase):
         
     def test_extract_metadata_from_file_content(self):
         """Test _extract_metadata_from_file_content method"""
-        # given
+        # Arrange
         file_content = "Title: Test Mandate\nURL: https://example.com/mandate\nOther content"
         file_name = "test_mandate.txt"
         
-        # when
+        # Act
         file_name_result, file_url = self.service_mock._extract_metadata_from_file_content(file_content, file_name)
         
-        # then
+        # Assert
         self.assertEqual(file_name_result, "Test Mandate")
         self.assertEqual(file_url, "https://example.com/mandate")
 
@@ -384,7 +390,7 @@ class TestMandateService(unittest.TestCase):
     @patch('app.infra.gdrive.upload_file')
     def test_export_results_to_csv(self, mock_upload_file, mock_unlink, mock_tempfile):
         """Test _export_results_to_csv method"""
-        # given
+        # Arrange
         data = [
             {
                 "brand": "Visa",
@@ -398,10 +404,10 @@ class TestMandateService(unittest.TestCase):
         mock_tempfile.return_value.__enter__.return_value.name = "/tmp/mockfile.csv"
         mock_upload_file.return_value = "https://drive.google.com/shared-link"
         
-        # when
+        # Act
         result = self.service_mock._export_results_to_csv(data, release_id)
         
-        # then
+        # Assert
         self.assertEqual(result, "https://drive.google.com/shared-link")
         mock_upload_file.assert_called_once()
         mock_unlink.assert_called_once_with("/tmp/mockfile.csv")
@@ -410,7 +416,7 @@ class TestMandateService(unittest.TestCase):
         
     def test_analyze_error_handling(self):
         """Test error handling in analyze method"""
-        # given
+        # Arrange
         analyze_id = 'mock_analyze_id'
         releases_id = 1
         release_obj = Mock()
@@ -418,11 +424,11 @@ class TestMandateService(unittest.TestCase):
         self.service_mock.release_service.get_release_by_id = MagicMock(return_value=release_obj)
         self.service_mock._analize = MagicMock(side_effect=mandate.MandateAnalysisError("Analysis failed"))
         
-        # when
+        # Act
         with self.assertRaises(mandate.MandateAnalysisError):
             self.service_mock.analyze(analyze_id, releases_id)
 
-        # then
+        # Assert
         self.service_mock.analysis_service.update_analysis.assert_called_with(
             analyze_id, releases_id, "failed", []
         )
@@ -430,18 +436,18 @@ class TestMandateService(unittest.TestCase):
         self.service_mock._analize = MagicMock(side_effect=ValueError("Unexpected error"))
         self.service_mock.analysis_service.update_analysis.reset_mock()
         
-        # when
+        # Act
         with self.assertRaises(mandate.MandateAnalysisError):
             self.service_mock.analyze(analyze_id, releases_id)
 
-        # then
+        # Assert
         self.service_mock.analysis_service.update_analysis.assert_called_with(
             analyze_id, releases_id, "failed", []
         )
         
     def test_export_analysis_to_csv(self):
         """Test _export_analysis_to_csv method"""
-        # given
+        # Arrange
         data = [
             {
                 "brand": "Visa",
@@ -470,12 +476,12 @@ class TestMandateService(unittest.TestCase):
         mock_file = MagicMock()
         mock_dict_writer = MagicMock()
         
-        # when
+        # Act
         with patch('builtins.open', return_value=mock_file) as mock_open, \
              patch('csv.DictWriter', return_value=mock_dict_writer) as mock_csv_dict_writer:
             self.service_mock._export_analysis_to_csv(data, csv_path)
         
-        # then
+        # Assert
         mock_open.assert_called_once_with(csv_path, "w", newline="", encoding="utf-8")
         mock_csv_dict_writer.assert_called_once()
         mock_dict_writer.writeheader.assert_called_once()
@@ -483,22 +489,25 @@ class TestMandateService(unittest.TestCase):
         
     def test_analize_error_handling(self):
         """Test error handling in _analize method"""
-        # given
+        # Arrange
         questions = [Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
+        release_id = 123
         
-        # when/then
+        # Act & Assert - Missing period folder name
         with self.assertRaises(mandate.MandateAnalysisError) as context:
             self.service_mock._analize(questions)
         
         self.assertIn("Period folder name is required", str(context.exception))
         
+        # Act & Assert - Period folder not found
         with patch('app.infra.gdrive.find_folder_by_name', return_value=None):
             with self.assertRaises(mandate.MandateAnalysisError) as context:
-                self.service_mock._analize(questions, "non_existent_folder")
+                self.service_mock._analize(questions, "non_existent_folder", release_id)
             
             self.assertIn("Period folder", str(context.exception))
             self.assertIn("not found", str(context.exception))
         
+        # Act & Assert - TXT folder not found
         with patch('app.infra.gdrive.find_folder_by_name') as mock_find_folder:
             mock_find_folder.side_effect = lambda client, name, parent_id: {
                 'non_existent_folder': 'mock_period_folder_id',
@@ -506,6 +515,187 @@ class TestMandateService(unittest.TestCase):
             }.get(name, None)
             
             with self.assertRaises(mandate.MandateAnalysisError) as context:
-                self.service_mock._analize(questions, "non_existent_folder")
+                self.service_mock._analize(questions, "non_existent_folder", release_id)
             
             self.assertIn("TXT folder not found", str(context.exception))
+            
+    def test_mandate_repository_interactions(self):
+        """Test mandate repository interactions in _analize method"""
+        # Arrange
+        questions = [Question(1, "visa", 'mock_question', 'mock_domain', 'mock_status', False, None, None, None)]
+        release_id = 123
+        file_content = "Title: Test Mandate\nURL: https://example.com/mandate\nContent text"
+
+        with patch('app.infra.gdrive.find_folder_by_name') as mock_find_folder, \
+             patch('app.infra.gdrive.get_files_in_folder') as mock_get_files, \
+             patch('app.infra.gdrive.upload_file', return_value='mock_share_link'), \
+             patch.object(mandate.Service, '_process_questions_for_mandate', return_value=[{"name": "question", "answer": "answer"}]), \
+             patch.object(mandate.Service, '_export_results_to_csv', return_value="share_link"):
+            
+            mock_find_folder.side_effect = lambda client, name, parent_id: {
+                'period_folder': 'mock_period_folder_id',
+                'TXT': 'mock_txt_folder_id',
+                'Visa': 'mock_visa_folder_id',
+                'Mastercard': 'mock_mastercard_folder_id'
+            }.get(name, None)
+            
+            mock_get_files.return_value = [{'id': 'mock_file_id', 'name': 'mock_mandate_file.txt'}]
+            get_media_mock = MagicMock()
+            get_media_mock.execute.return_value = file_content.encode('utf-8')
+            self.service_mock.drive_client.files().get_media.return_value = get_media_mock
+            
+            now = dt.datetime.now(dt.timezone.utc)
+            
+            with patch.object(self.mandate_repository_mock, 'add') as mock_add, \
+                 patch.object(self.mandate_repository_mock, 'update') as mock_update, \
+                 patch.object(self.mandate_repository_mock, 'find_by_id') as mock_find_by_id, \
+                 patch('datetime.datetime') as mock_dt:
+                
+                mock_dt.now.return_value = now
+                
+                mock_find_by_id.return_value = None
+                
+                self.service_mock._analize(questions, "period_folder", release_id)
+                
+                self.assertEqual(mock_add.call_count, 2)
+                
+                mandates_added = [call_args[0][0] for call_args in mock_add.call_args_list]
+                
+                visa_mandate = next((m for m in mandates_added if m.brand == "Visa"), None)
+                self.assertIsNotNone(visa_mandate)
+                self.assertEqual(visa_mandate.file_name, "Test Mandate")
+                self.assertEqual(visa_mandate.file_url, "https://example.com/mandate")
+                self.assertEqual(visa_mandate.file_content, file_content)
+                self.assertEqual(visa_mandate.release_id, release_id)
+                
+                mc_mandate = next((m for m in mandates_added if m.brand == "Mastercard"), None)
+                self.assertIsNotNone(mc_mandate)
+                self.assertEqual(mc_mandate.file_name, "Test Mandate")
+                self.assertEqual(mc_mandate.file_url, "https://example.com/mandate")
+                self.assertEqual(mc_mandate.file_content, file_content)
+                self.assertEqual(mc_mandate.release_id, release_id)
+                
+                mock_add.reset_mock()
+                mock_update.reset_mock()
+                mock_find_by_id.reset_mock()
+                
+                existing_mandate = Mandate(
+                    id="existing-id",
+                    brand="Visa",
+                    file_name="Old Name",
+                    file_url="https://old.url",
+                    file_content="Old content",
+                    created_at=now,
+                    updated_at=now,
+                    last_analyzed_at=now,
+                    release_id=100
+                )
+                
+                mock_find_by_id.return_value = existing_mandate
+                
+                # Act
+                self.service_mock._analize(questions, "period_folder", release_id)
+                
+                # Assert
+                self.assertEqual(mock_update.call_count, 2)
+                self.assertEqual(existing_mandate.file_content, file_content)
+                self.assertEqual(existing_mandate.file_url, "https://example.com/mandate")
+                self.assertEqual(existing_mandate.updated_at, now)
+                self.assertEqual(existing_mandate.last_analyzed_at, now)
+    
+    def test_export_results_to_csv_failure(self):
+        """Test failure scenarios in _export_results_to_csv method"""
+        # Arrange
+        data = [{"brand": "Visa", "file_name": "test.txt"}]
+        release_id = 123
+        
+        # Act
+        result = self.service_mock._export_results_to_csv([], release_id)
+        
+        # Assert
+        self.assertIsNone(result)
+        
+        # Case 2: No mandate folder provided
+        # Arrange
+        original_folder = self.service_mock.mandate_folder
+        self.service_mock.mandate_folder = None
+        
+        # Act
+        result = self.service_mock._export_results_to_csv(data, release_id)
+        
+        # Assert
+        self.assertIsNone(result)
+
+        self.service_mock.mandate_folder = original_folder
+        
+        # Case 3: Exception during export
+        # Arrange
+        with patch('tempfile.NamedTemporaryFile') as mock_tempfile:
+            mock_tempfile.side_effect = Exception("Mock export error")
+            
+            # Act
+            result = self.service_mock._export_results_to_csv(data, release_id)
+            
+            # Assert
+            self.assertIsNone(result)
+    
+    def test_export_analysis_to_csv_edge_cases(self):
+        """Test edge cases in _export_analysis_to_csv method"""
+        # Arrange
+        # Case 1: Empty questions list
+        data_empty_questions = [
+            {
+                "brand": "Visa",
+                "file_name": "test.txt",
+                "file_url": "https://example.com/test.txt",
+                "assistant_url": "https://assistant.com/test",
+                "domain_name": "visa-domain",
+                "questions": []
+            }
+        ]
+        csv_path = "/tmp/test_empty.csv"
+        
+        # Act
+        with patch('builtins.open', create=True) as mock_open, \
+             patch('csv.DictWriter', create=True) as mock_csv_dict_writer:
+
+            mock_file = MagicMock()
+            mock_open.return_value.__enter__.return_value = mock_file
+            mock_dict_writer = MagicMock()
+            mock_csv_dict_writer.return_value = mock_dict_writer
+            self.service_mock._export_analysis_to_csv(data_empty_questions, csv_path)
+        
+            # Assert
+            mock_open.assert_called_once_with(csv_path, "w", newline="", encoding="utf-8")
+            fieldnames = ["Bandera", "Mandate", "Domain", "Assistance"]
+            mock_csv_dict_writer.assert_called_once_with(mock_file, fieldnames=fieldnames)
+            mock_dict_writer.writeheader.assert_called_once()
+
+        data_special_chars = [
+            {
+                "brand": "Visa",
+                "file_name": "test\"quote.txt",
+                "file_url": "https://example.com/test\"quote.txt",
+                "assistant_url": "https://assistant.com/test\"quote",
+                "domain_name": "visa-domain",
+                "questions": [{"name": "q1", "answer": "a1"}]
+            }
+        ]
+        
+        # Act
+        with patch('builtins.open', create=True) as mock_open, \
+             patch('csv.DictWriter', create=True) as mock_csv_dict_writer:
+            mock_file = MagicMock()
+            mock_open.return_value.__enter__.return_value = mock_file
+            mock_dict_writer = MagicMock()
+            mock_csv_dict_writer.return_value = mock_dict_writer
+
+            self.service_mock._export_analysis_to_csv(data_special_chars, csv_path)
+            
+            # Assert
+            mock_open.assert_called_once()
+            mock_dict_writer.writerow.assert_called_once()
+            row_data = mock_dict_writer.writerow.call_args[0][0]
+
+            self.assertIn('=HYPERLINK(', row_data["Mandate"])
+            self.assertIn('test""quote.txt', row_data["Mandate"])
