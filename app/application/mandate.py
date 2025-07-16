@@ -6,17 +6,20 @@ import os
 import csv
 import time
 import tempfile
+import datetime as dt
+from uuid import uuid4
 import concurrent.futures
 from melitk import logging
 from app.infra import genai
 from app.infra import gdrive
 from app.config import config
-from app.infra import assistants
 from typing import List, Dict, Any
 from app.application import analysis
 from app.application import release
 from googleapiclient import discovery
+from app.domain.mandate import Mandate
 from app.domain.question import Question
+from app.storage.mandate import AbstractMandateRepository
 from app.storage.question import AbstractQuestionRepository
 from app.storage.insight_domain import AbstractInsightDomainRepository
 
@@ -60,7 +63,6 @@ class Service:
 
     def __init__(
         self,
-        assistant: assistants.AIAssistant,
         analysis_service: analysis.Service,
         domain_repository: AbstractInsightDomainRepository,
         question_repository: AbstractQuestionRepository,
@@ -69,11 +71,12 @@ class Service:
         insight_service_config: config.InsightService,
         mandate_folder: str,
         release_service: release.Service,
+        conversation_service=None,
+        mandate_repository: AbstractMandateRepository = None,
     ) -> None:
         """Initialize the MandateService with required dependencies.
         
         Args:
-            assistant: Legacy AI assistant (kept for backward compatibility)
             analysis_service: Service for managing analysis results
             domain_repository: Repository for domain entities
             question_repository: Repository for question entities
@@ -82,11 +85,13 @@ class Service:
             insight_service_config: Insight service configuration
             mandate_folder: Google Drive folder ID containing mandate files
             release_service: Release service
+            conversation_service: Optional service for managing mandate conversations
         """
-        self.assistant = assistant  # Kept for backward compatibility
         self.analysis_service = analysis_service
         self.domain_repository = domain_repository
         self.question_repository = question_repository
+        self.conversation_service = conversation_service
+        self.mandate_repository = mandate_repository
         self.drive_client = drive_client
         self.llm_config = llm_config.__dict__
         self.insight_service_config = insight_service_config
@@ -334,15 +339,44 @@ class Service:
                         file_content = self.drive_client.files().get_media(fileId=mandate_file['id']).execute().decode('utf-8')
                         
                         file_name, file_url = self._extract_metadata_from_file_content(file_content, mandate_file['name'])
-                        domain_name = f"{brand}-{mandate_file['name']}".lower().replace(" ", "-")
 
+                        mandate_id = uuid4().hex
+                        
+                        try:
+                            existing_mandate = self.mandate_repository.find_by_id(mandate_id)
+                            now = dt.datetime.now(dt.timezone.utc)
+                            
+                            if existing_mandate:
+                                existing_mandate.file_content = file_content
+                                existing_mandate.file_url = file_url
+                                existing_mandate.updated_at = now
+                                existing_mandate.last_analyzed_at = dt.datetime.now(dt.timezone.utc)
+                                self.mandate_repository.update(existing_mandate)
+                                logger.info(f"Updated mandate {mandate_id}")
+                            else:
+                                new_mandate = Mandate(
+                                    id=mandate_id,
+                                    brand=brand,
+                                    file_name=file_name,
+                                    file_url=file_url,
+                                    file_content=file_content,
+                                    created_at=now,
+                                    updated_at=now,
+                                    last_analyzed_at=now,
+                                    release_id=release_id
+                                )
+                                self.mandate_repository.add(new_mandate)
+                                logger.info(f"Created mandate {mandate_id}")
+                        except Exception as e:
+                            logger.error(f"Error saving mandate {mandate_id}: {str(e)}")
+                        
                         logger.info(f"Processing mandate file: {file_name}")
                         mandate_questions = self._process_questions_for_mandate(questions, file_content, brand, file_name)
                         
                         result = {
                             "file_name": file_name,
                             "file_url": file_url,
-                            "domain_name": domain_name,
+                            "mandate_id": mandate_id,
                             "brand": brand,
                             "questions": mandate_questions,
                         }
@@ -365,8 +399,8 @@ class Service:
         
         self._export_results_to_csv(data, release_id)
         return data
-
-    def _extract_metadata_from_file_content(self, file_content: str, file_name: str) -> tuple:
+    
+    def _extract_metadata_from_file_content(self, file_content: str, file_name: str) -> tuple[str, str]:
         """Extract metadata from file content.
         
         Args:

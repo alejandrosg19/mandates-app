@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Add chat with llm [`BARI-22549`](https://mercadolibre.atlassian.net/browse/BARI-22549)
+
 ### Changed
 
 - Change implementation to generate analyses of mandates with llm [`BARI-22489`](https://mercadolibre.atlassian.net/browse/BARI-22489)
