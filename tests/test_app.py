@@ -62,3 +62,12 @@ def test_create_app(mock_load,
     assert "/mandates/questions/" in [
         url_rule.rule for url_rule in app.url_map.iter_rules()
     ]
+    assert "/mandates/<mandate_id>/conversations" in [
+        url_rule.rule for url_rule in app.url_map.iter_rules()
+    ]
+    assert "/mandates/conversations/<conversation_id>" in [
+        url_rule.rule for url_rule in app.url_map.iter_rules()
+    ]
+    assert "/mandates/conversations/<conversation_id>/messages" in [
+        url_rule.rule for url_rule in app.url_map.iter_rules()
+    ]

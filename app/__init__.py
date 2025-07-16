@@ -19,6 +19,7 @@ import app.application.insight_domain as app_insight_domain
 import app.application.mandate as mandate
 import app.application.question as app_question
 import app.application.release as app_releases
+import app.application.conversation as app_conversation
 
 from app.config import config
 from app.http import analysis, insight_domain, question, release, task, chat
@@ -28,6 +29,11 @@ from app.storage.mysql.analysis import AnalysisRepository
 from app.storage.mysql.insight_domain import InsightDomainRepository
 from app.storage.mysql.question import QuestionRepository
 from app.storage.mysql.release import ReleaseRepository
+
+from app.storage.mysql.conversation import ConversationRepository
+from app.storage.mysql.mandate import MandateRepository
+from app.http.conversation import ConversationBlueprint
+from app.infra.genai import GenAIClient
 
 logger = meli_logging.getLogger(__name__)
 
@@ -118,7 +124,6 @@ def create_app():
     drive_client = _create_drive_client(gcp_credentials)
 
     mandate_service = mandate.Service(
-        ai_assistant,
         analysis_service,
         insight_domain_repository,
         question_repository,
@@ -126,6 +131,7 @@ def create_app():
         configuration.llm,
         configuration.insight_service,
         configuration.mandate_folder.analyse,
+        release_service=releases_service,
     )
 
     releases_bp = release.ReleaseBlueprint(
@@ -154,13 +160,29 @@ def create_app():
         configuration.mandate_folder,
     )
 
-    # Active endpoints:
+    # Initialize conversation and mandate components
+    genai_client = GenAIClient(configuration.llm.__dict__)
+    mandate_repository = MandateRepository(mysql_connection)
+    conversation_repository = ConversationRepository(mysql_connection)
+
+    conversation_service = app_conversation.Service(
+        conversation_repository=conversation_repository,
+        mandate_repository=mandate_repository,
+        genai_client=genai_client
+    )
+    
+    mandate_service.conversation_service = conversation_service
+    mandate_service.mandate_repository = mandate_repository
+    conversation_bp = ConversationBlueprint(conversation_service)
+    
+    # Register blueprints
     app.register_blueprint(ping)
     app.register_blueprint(releases_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(insight_dom_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(analysis_bp.blueprint, url_prefix="/mandates/releases")
     app.register_blueprint(question_bp.blueprint, url_prefix="/mandates/questions")
     app.register_blueprint(chat_bp.blueprint, url_prefix="/mandates/conversations")
+    app.register_blueprint(conversation_bp.blueprint, url_prefix="/mandates")
     app.register_blueprint(task_bp.blueprint)
 
     return app

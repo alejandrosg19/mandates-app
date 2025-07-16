@@ -43,3 +43,17 @@ class Service:
             deleted_at=None,
         )
         self.repository.update(releases_id, releases)
+        
+    def get_release_by_id(self, release_id: int) -> domain.Release:
+        """Gets a release by its ID
+        
+        Args:
+            release_id: ID of the release to retrieve
+            
+        Returns:
+            The requested release object
+            
+        Raises:
+            Exception: If the release does not exist
+        """
+        return self.repository.find_by_id(release_id)

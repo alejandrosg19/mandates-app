@@ -30,7 +30,7 @@ def _group_announcements_by_folder(downloaded_files: List[str]) -> None:
         try:
             splitted_filepath = downloaded_file.split("/")
             file_name = splitted_filepath[-1]
-            directory = "/".join(splitted_filepath[:-1]) + f"/{file_name.split(".")[0]}"
+            directory = "/".join(splitted_filepath[:-1]) + f"/{file_name.split('.')[0]}"
             if not os.path.exists(directory):
                 os.mkdir(directory)
             else:
