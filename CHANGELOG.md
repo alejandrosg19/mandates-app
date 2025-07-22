@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.8] - 2025-07-22
+
+### Added
+
+- Update pypi dependencies [`BARI-22766`](https://mercadolibre.atlassian.net/browse/BARI-22766)
+
 ## [0.4.7] - 2025-07-16
 
 ### Added
