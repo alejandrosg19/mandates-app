@@ -17,8 +17,17 @@ from app.domain.insight_domain import InsightDomain
 
 class TestMandateService(unittest.TestCase):
     """Test cases for MandateService"""
+    
+    @patch('melitk.workqueues.worker.new_workqueue_worker')
+    @patch('app.config.config.load')
+    def setUp(self, mock_config_load, mock_new_workqueue_worker):
+        mock_worker = Mock()
+        mock_new_workqueue_worker.return_value = mock_worker
+        
+        mock_config = Mock()
+        mock_config.worker.group = 'test_group'
+        mock_config_load.return_value = mock_config
 
-    def setUp(self):
         self.assistant_mock = Mock()
         domain_inf_return_value = assistants.Domain([assistants.DomainSource([assistants.DomainExtraData("id", "name")])])
         self.assistant_mock.get_domain_info = MagicMock(return_value=domain_inf_return_value)
@@ -29,6 +38,11 @@ class TestMandateService(unittest.TestCase):
         self.question_repository_mock = Mock()
         self.drive_client_mock = Mock()
         self.llm_config_mock = Mock()
+        self.llm_config_mock.__dict__ = {
+            'model': 'test-model',
+            'temperature': 0.7,
+            'max_tokens': 1000
+        }
         self.insight_service_config_mock = config.InsightService(
             url="http://example.com",
             api_client="test_client",
@@ -39,6 +53,8 @@ class TestMandateService(unittest.TestCase):
         )
         self.release_service_mock = Mock(spec=release.Service)
         self.mandate_repository_mock = Mock()
+        self.ctx_mock = {'user_id': 'test_user', 'session_id': 'test_session'}
+        
         self.service_mock = mandate.Service(
             analysis_service=self.analysis_service_mock,
             domain_repository=self.domain_repository_mock,
@@ -49,11 +65,13 @@ class TestMandateService(unittest.TestCase):
             mandate_folder="mock_mandate_folder",
             release_service=self.release_service_mock,
             conversation_service=None,
-            mandate_repository=self.mandate_repository_mock
+            mandate_repository=self.mandate_repository_mock,
+            ctx=self.ctx_mock
         )
         self.service_mock.read_file_from_drive = MagicMock(return_value='mock_file_content \n mock_file_id')
         
         self.service_mock.llm_client = Mock()
+        self.service_mock.ctx = self.ctx_mock
 
     def test_ask_question(self):
         """Test ask_question with LLM approach"""
@@ -123,7 +141,7 @@ class TestMandateService(unittest.TestCase):
             chat_history="",
             question=question
         )}]
-        self.service_mock.llm_client.generate_response.assert_called_once_with(expected_messages)
+        self.service_mock.llm_client.generate_response.assert_called_once_with(expected_messages, self.ctx_mock)
 
     def test_ask_question_llm_retry(self):
         """Test ask_question LLM retries on failure"""
@@ -268,7 +286,7 @@ class TestMandateService(unittest.TestCase):
         self.service_mock._analize = MagicMock(return_value=[{'mock_key': 'mock_value'}])
 
         # Act
-        self.service_mock.analyze(analyze_id, releases_id)
+        self.service_mock.analyze(analyze_id, releases_id, self.ctx_mock)
 
         # Assert
         self.service_mock.analysis_service.create_analysis.assert_called_once_with(analyze_id, releases_id, [])
@@ -426,7 +444,7 @@ class TestMandateService(unittest.TestCase):
         
         # Act
         with self.assertRaises(mandate.MandateAnalysisError):
-            self.service_mock.analyze(analyze_id, releases_id)
+            self.service_mock.analyze(analyze_id, releases_id, self.ctx_mock)
 
         # Assert
         self.service_mock.analysis_service.update_analysis.assert_called_with(
@@ -438,7 +456,7 @@ class TestMandateService(unittest.TestCase):
         
         # Act
         with self.assertRaises(mandate.MandateAnalysisError):
-            self.service_mock.analyze(analyze_id, releases_id)
+            self.service_mock.analyze(analyze_id, releases_id, self.ctx_mock)
 
         # Assert
         self.service_mock.analysis_service.update_analysis.assert_called_with(

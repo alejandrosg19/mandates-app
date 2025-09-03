@@ -20,6 +20,7 @@ from app.infra import visa
 from app.config import config
 from app.infra import mastercard
 from app.application import mandate
+from flask.globals import _request_ctx_stack
 
 logger = logging.getLogger(__name__)
 
@@ -49,12 +50,12 @@ class TaskBlueprint:
         self.register_routes()
 
     # Worker
-    def _analyze_mandates(self, task_token: str, releases_id: int) -> None:
+    def _analyze_mandates(self, task_token: str, releases_id: int, ctx: dict) -> None:
         """Generate the analisis of mandates"""
         worker: WQWorker = new_workqueue_worker(self.worker_config.group)
         try:
             id = str(uuid.uuid4())
-            self.mandate_service.analyze(id, releases_id)
+            self.mandate_service.analyze(id, releases_id, ctx)
             worker.send_success_task_result(task_token)
         except Exception as generic_error:
             error_details = str(generic_error.__dict__)
@@ -72,8 +73,15 @@ class TaskBlueprint:
             try:
                 payload = flask.request.get_json()
                 task_token = payload["task_token"]
+                traceability_headers = {}
+                if flask.has_request_context():
+                    request_headers = flask.request.headers
+                    traceability_headers = {
+                        key: value for key, value in request_headers.items()
+                        if key.lower().startswith("x-")
+                    }
                 background_task = threading.Thread(
-                    target=self._analyze_mandates, args=[task_token, releases_id]
+                    target=self._analyze_mandates, args=[task_token, releases_id, traceability_headers]
                 )
                 background_task.start()
                 return flask.Response(
