@@ -1,5 +1,4 @@
 """Client for interacting with Language Model APIs"""
-
 from melitk.genai import ChatCompletion
 from melitk.genai.models import OPENAI
 from melitk import logging
@@ -18,25 +17,38 @@ class GenAIClient:
         """
         self._llm_config = llm_config
         
-    def initialize_client(self):
+    def initialize_client(self, ctx: dict = None):
         """Create a configured ChatCompletion client
+        
+        Args:
+            ctx: Context dictionary containing traceability headers.
+                 If None, framework handles traceability automatically (non-threaded scenarios).
         
         Returns:
             Initialized ChatCompletion client
         """
         model_name = self._llm_config.get("model", "GPT_4O").replace("-", "_").upper()
         model = getattr(OPENAI, model_name, OPENAI.GPT_4O)
-        
-        return ChatCompletion(
-            model=model,
-            model_params={
+
+        chat_completion_params = {
+            "model": model,
+            "model_params": {
                 "temperature": self._llm_config.get("temperature", 0.7),
                 "top_p": self._llm_config.get("top_p", 1),
                 "max_tokens": self._llm_config.get("max_tokens", 4000)
             }
-        )
-    
-    def generate_response(self, messages: List[Dict[str, str]]) -> Dict:
+        }
+
+        if ctx:
+            chat_completion_params["extra_headers"] = ctx
+            logger.debug("Using provided traceability headers for threading scenario" , extra={"tags": {"ctx": ctx}})
+        else:
+            logger.debug("No context provided, framework will handle traceability automatically", extra={"tags": {"ctx": ctx}})
+        
+        response = ChatCompletion(**chat_completion_params)
+        return response
+
+    def generate_response(self, messages: List[Dict[str, str]], ctx: dict = None) -> Dict:
         """Send messages to the LLM and return raw response
         
         Args:
@@ -48,5 +60,5 @@ class GenAIClient:
         Raises:
             Exception: If the API call fails
         """
-        chat_completion = self.initialize_client()
+        chat_completion = self.initialize_client(ctx)
         return chat_completion.generate(messages)

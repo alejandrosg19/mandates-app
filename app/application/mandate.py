@@ -73,6 +73,7 @@ class Service:
         release_service: release.Service,
         conversation_service=None,
         mandate_repository: AbstractMandateRepository = None,
+        ctx: dict = None,
     ) -> None:
         """Initialize the MandateService with required dependencies.
         
@@ -102,7 +103,7 @@ class Service:
         self.llm_client = genai.GenAIClient(llm_config.__dict__)
     
 
-    def analyze(self, analyze_id: str, releases_id: int) -> None:
+    def analyze(self, analyze_id: str, releases_id: int, ctx: dict) -> None:
         """Analyze mandates for a specific release.
         
         This method handles the full analysis workflow:
@@ -120,6 +121,7 @@ class Service:
             Exception: If analysis fails, after updating analysis status
         """
         logger.info(f"Starting mandate analysis for release {releases_id}")
+        self.ctx = ctx
         questions = self.question_repository.find_all()
         empty_list: list[dict[str, str]] = []
         
@@ -194,7 +196,7 @@ class Service:
         
         while retry_count <= max_retries:
             try:
-                response = self.llm_client.generate_response(messages)
+                response = self.llm_client.generate_response(messages, self.ctx)
                 answer = response["messages"][0]["content"]
                 break
                 

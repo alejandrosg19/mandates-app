@@ -1,127 +1,182 @@
-# Python bari-ai-mandates-app App
+# Bari AI Mandates App
 
-![technology Python](https://img.shields.io/badge/technology-python-blue.svg)
+![technology Python](https://img.shields.io/badge/technology-python-blue.svg) ![Python 3.11](https://img.shields.io/badge/python-3.11-green.svg) ![AutoGen Badge](https://img.shields.io/badge/autogen-with_AI-orange)
 
-This is a basic python application created by Fury to be used as a starting point for your project.
+## Overview
 
-## Setup bari_ai_mandates_app
+Bari AI Mandates App is a specialized Flask-based service designed to analyze payment card mandates from Mastercard and Visa. The application leverages Large Language Model (LLM) technology to extract insights from mandate documents, enabling automated analysis of requirements and changes from card network issuers.
 
-To install it just run:
+The application processes mandate documents stored in Google Drive, performs analysis using AI, and provides structured data about mandate requirements through a REST API interface.
+
+## Technologies
+
+- **Framework**: Flask 2.x, Flask-RESTX
+- **Python Version**: 3.11
+- **Database**: MySQL
+- **AI/ML**: melitk-genai integration
+- **Authentication**: Google OAuth2
+- **Infrastructure**: Docker, Fury
+- **Monitoring**: NewRelic
+- **Documentation**: OpenTelemetry
+
+## Architecture
+
+The application follows a structured architecture:
+
+```mermaid
+graph TD
+    A[HTTP Controllers] --> B[Application Services]
+    B --> C[Domain Models]
+    B --> D[Storage]
+    D --> E[(MySQL Database)]
+    B --> F[Infrastructure]
+    F --> G[Google Drive API]
+    F --> H[LLM Service]
+```
+
+### Folder Structure
+
+- **app/** - Main application package
+  - **application/** - Application services and business logic
+  - **config/** - Configuration management
+  - **domain/** - Domain models and entities
+  - **http/** - HTTP controllers and API endpoints
+  - **infra/** - Infrastructure integrations (LLM, Google Drive)
+  - **storage/** - Data access and repository implementations
+- **migrations/** - Database migrations
+- **tests/** - Unit and integration tests
+- **docs/** - Documentation files
+
+## Installation
+
+### Prerequisites
+
+- Python 3.11+
+- Poetry
+- Docker and Docker Compose
+- Google Cloud credentials for API access
+
+### Local Setup
+
+1. Clone the repository:
+   ```bash
+   git clone [repository-url]
+   cd bari-ai-mandates-app
+   ```
+
+2. Install dependencies:
+   ```bash
+   poetry install
+   ```
+
+3. Set up local MySQL database:
+   ```bash
+   docker-compose up -d mysql-mandates
+   ```
+
+4. Configure environment variables:
+   ```bash
+   cp .env.example .env
+   # Update .env with required settings
+   ```
+
+5. Run the application:
+   ```bash
+   poetry run flask run
+   ```
+
+### Running with Docker
 
 ```bash
-# Install dependencies
-poetry install
+# Build and run the Docker container
+docker build -t bari-ai-mandates-app .
+docker run -p 8080:8080 bari-ai-mandates-app
 ```
 
 ## Usage
 
-You can run the Flask web app with:
+### API Endpoints
+
+The application exposes several REST API endpoints:
+
+- `GET /ping` - Service health check
+- `GET /analysis` - Retrieve mandate analysis results
+- `POST /analysis` - Start a new mandate analysis
+- `GET /question` - Retrieve analysis questions
+- `GET /release` - Get information about releases
+- `POST /chat` - Interact with the mandate analysis chat interface
+
+For complete API documentation, refer to the SpecHub link: [API Specifications](https://web.furycloud.io/bari-ai-mandates-app/specs-hub/)
+
+### Command Line Interface
+
+You can also run the application from the command line:
 
 ```bash
-# Activate the virtual environment and open a shell inside it
+# Activate the virtual environment
 poetry shell
 
-# Optional: Set Flask in debug mode
+# Set Flask debug mode (optional)
 export FLASK_DEBUG=1
 
-# Execute the Flask app
+# Run the Flask app
 flask run
 ```
 
-Finally you can check your app is running:
+## Development
 
-```bash
-curl http://127.0.0.1:5000/dummy 
-"Hello World."
-```
+### Code Quality Tools
 
-### pre-commit
+This project uses several code quality tools:
 
-We encourage you to activate the [pre-commit hooks](https://github.com/pre-commit/pre-commit)
+- **Black**: Code formatting
+- **Flake8**: Style guide enforcement
+- **Pylint**: Static code analysis
+- **MyPy**: Type checking
+- **Bandit**: Security linting
+- **Pre-commit**: Git hooks for code quality checks
+
+To install pre-commit hooks:
+
 ```bash
 poetry run pre-commit install
 ```
 
-## Testing bari_ai_mandates_app
+### Testing
 
-You can choose to test this module with **pytest** or **fury**.
-
-### Pytest
+Run tests with pytest:
 
 ```bash
-# Install dependencies
-poetry install
-
-# Run the tests
+# Run all tests
 poetry run pytest
 
-# Another way to do the same
-poetry shell
-pytest
+# Run with coverage report
+poetry run pytest --cov=app
 ```
 
-### Fury
+## Contributing
 
-```bash
-fury test
-```
+We welcome contributions to the Bari AI Mandates App! Please read our [Contributing Guidelines](CONTRIBUTING.md) and [Coding Guidelines](CODING_GUIDELINES.md) before submitting a pull request.
 
-## Setting Python version
+The contribution process follows these steps:
 
-By default, your app will run with Python 3.8 inside Fury. To change it, modify the tag in `Dockerfile` and `Dockerfile.runtime` to match the needed version.
+1. Create an issue for bug reports or feature requests
+2. Fork the repository
+3. Make your changes following the coding guidelines
+4. Submit a pull request linking to the original issue
+5. Wait for review from maintainers
 
-**E.g.:**
+## Documentation
 
-`FROM hub.furycloud.io/mercadolibre/python:3.10-mini`
+For additional documentation, please refer to: [Bari AI Mandates App Documentation](https://web.furycloud.io/workspace/documentation/bari-ai-mandates-app)
 
-`FROM hub.furycloud.io/mercadolibre/python:3.10-mini-runtime`
+## License and Authors
 
-### Available tags
+Copyright © MercadoLibre. All rights reserved.
 
-You can find all available tags for your Dockerfile [here](https://github.com/mercadolibre/fury_python-mini-runtime#suported-tags)
+### Contributors
 
-## What's in this boilerplate
-
-- *Requirement Management*: Install only what's needed where it's needed.
-    - See [PEP-508](https://www.python.org/dev/peps/pep-0508).
-    - Productive requirements will be located in `pyproject.toml` at tool.poetry.dependencies section.
-        - Containing what's needed for your app during runtime.
-    - Test requirements will be located in `pyproject.toml` at tool.poetry.dev-dependencies section.
-        - Containing what's needed for running tests (during `fury test`, CI and app-version creation).
-    - Development requirements will be located in `pyproject.toml` at tool.poetry.dev-dependencies section.
-        - Here you can include development-only dependencies (such as linters, jupyter, etc).
-- *Modularization*: Make your app scale easily.
-    - `app` module contains a submodule that defines a [Flask Blueprint](https://flask.palletsprojects.com/en/1.1.x/blueprints/) object.
-    - Each submodule defines a part of your app.
-    - They must expose a `Blueprint` object in the `__init__.py`.
-    - Define the views in the `views.py`.
-    - The blueprint object must be added to `ACTIVE_ENDPOINTS` in `app/__init__.py` alongisde its url prefix in order to be accessible.
-    - Removing a blueprint object disables that blueprint and all of its subroutes.
-    - As examples, `ping` and `dummy` modules follow this rules and are registered by default.
-- *Pre-commit hooks*: Automatic code analysis on your repository.
-    - Tools to identify and fix coding-style issues with your code before submitting it to the repository.
-    - Refer to [pre-commit repository](https://github.com/pre-commit/pre-commit).
-    - By default, [flake8](http://flake8.pycqa.org/en/latest/) and [black](https://black.readthedocs.io/en/stable/) are added to enable consistent formatting and avoiding erroneous code to reach the repo (`black` requires python 3.6.0+ to run but it can reformat python2 code. Make sure you have Python3 in your system.).
-    - See [this curated list](https://github.com/pre-commit/pre-commit-hooks) to add more hooks.
-    - Although optional, these tools are highly recommended.
-- *Tests*: Easily test your Flask app.
-    - [pytest](https://docs.pytest.org/en/latest/) chosen as default testing tool.
-    - Locate your tests on the `tests` repository.
-    - Locate your pytest configuration on `tests/conftest.py`
-    - Includes the [pytest-flask](https://pytest-flask.readthedocs.io/en/latest/) fixture to easily test flask functions.
-    - Contains a basic test as an example
-- *`Flask-RESTX`*: Extension to develop REST APIs.
-    - Refer to the [documentation](https://flask-restx.readthedocs.io/en/latest/) to see all its features
-    - As an example, the `dummy` module contains an example REST resource.
-- *Python MELI Toolkit*: Python Tools for MercadoLibre's develop environment
-    - See the full list [here](https://github.com/mercadolibre/fury_python-toolkit#python-official-toolkits)
-    - Located in MercadoLibre's [PyPI](http://pypi.artifacts.furycloud.io/simple/)
-    - Requirements already support them as a source, just add them to your `pyproject.toml`
-
-## Newrelic integration
-
-By default your app integrates with [newrelic](https://docs.newrelic.com/docs/apm/new-relic-apm/getting-started). This means that your scopes will have their own newrelic dashboards.
-
-## Contact Us
-
-- cescobedo - cosme.escobedo@mercadolibre.com.mx
+- Santiago Gonzalez <santiago.ggonzalez@mercadolibre.com.co>
+- Cosme Escobedo <cosme.escobedo@mercadolibre.com.mx>
+- Joaquin Ramirez <joaquin.ramirez@mercadolibre.com.mx>
+- Angelica Marin <angelica.marin@mercadolibre.com.co>
