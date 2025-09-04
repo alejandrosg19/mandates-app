@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2025-09-04
+
 ### Added
 
 - Add context to genai [`BARI-24619`](https://mercadolibre.atlassian.net/browse/BARI-24619)
