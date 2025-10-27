@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.1] - 2025-10-27
+
+### Dependency Upgrades
+
+- Upgrade fury dependencies [`BARI-26328`](https://mercadolibre.atlassian.net/browse/BARI-26328)
+
 ## [0.5.0] - 2025-09-04
 
 ### Added
