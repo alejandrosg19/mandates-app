@@ -97,6 +97,7 @@ class LLM:
     frequency_penalty: float
     presence_penalty: float
     max_tokens: int
+    read_timeout: int
 
     @staticmethod
     def from_dict(obj: dict) -> "LLM":
@@ -109,8 +110,9 @@ class LLM:
         _frequency_penalty = float(obj.get("frequency_penalty"))
         _presence_penalty = float(obj.get("presence_penalty"))
         _max_tokens = int(obj.get("max_tokens"))
+        _read_timeout = int(obj.get("read_timeout", 60000))
 
-        return LLM(_type, _model, _temperature, _top_p, _frequency_penalty, _presence_penalty, _max_tokens)
+        return LLM(_type, _model, _temperature, _top_p, _frequency_penalty, _presence_penalty, _max_tokens, _read_timeout)
 
 @dataclass
 class MandateFolder:
