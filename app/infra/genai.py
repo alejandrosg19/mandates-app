@@ -27,8 +27,18 @@ class GenAIClient:
         Returns:
             Initialized ChatCompletion client
         """
-        model_name = self._llm_config.get("model", "GPT_4O").replace("-", "_").upper()
-        model = getattr(OPENAI, model_name, OPENAI.GPT_4O)
+        model_config = self._llm_config.get("model", "gpt-4o")
+        read_timeout = self._llm_config.get("read_timeout")
+        if model_config.isupper() and '_' in model_config:
+            model = model_config.lower().replace('_', '-')
+        else:
+            model = model_config.lower()
+        
+        logger.info(f"Using model: {model}")
+        logger.info(f"Using read_timeout: {read_timeout}ms")
+        config = {
+            "READ_TIMEOUT": read_timeout,
+        } 
 
         chat_completion_params = {
             "model": model,
@@ -36,7 +46,8 @@ class GenAIClient:
                 "temperature": self._llm_config.get("temperature", 0.7),
                 "top_p": self._llm_config.get("top_p", 1),
                 "max_tokens": self._llm_config.get("max_tokens", 4000)
-            }
+            },
+            "restclient_config": config
         }
 
         if ctx:

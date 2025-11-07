@@ -27,12 +27,9 @@ class TestGenAIClient(unittest.TestCase):
         }
 
     @patch('app.infra.genai.ChatCompletion')
-    @patch('app.infra.genai.getattr')
-    def test_initialize_client_without_ctx(self, mock_getattr, mock_chat_completion):
+    def test_initialize_client_without_ctx(self, mock_chat_completion):
         """Test initialize_client method without context"""
         # Arrange
-        mock_model = Mock()
-        mock_getattr.return_value = mock_model
         mock_chat_instance = Mock()
         mock_chat_completion.return_value = mock_chat_instance
 
@@ -42,21 +39,19 @@ class TestGenAIClient(unittest.TestCase):
         # Assert
         self.assertEqual(result, mock_chat_instance)
         mock_chat_completion.assert_called_once_with(
-            model=mock_model,
+            model="gpt-4o",
             model_params={
                 "temperature": 0.7,
                 "top_p": 1.0,
                 "max_tokens": 4000
-            }
+            },
+            restclient_config={"READ_TIMEOUT": None}
         )
 
     @patch('app.infra.genai.ChatCompletion')
-    @patch('app.infra.genai.getattr')
-    def test_initialize_client_with_ctx(self, mock_getattr, mock_chat_completion):
+    def test_initialize_client_with_ctx(self, mock_chat_completion):
         """Test initialize_client method with context"""
         # Arrange
-        mock_model = Mock()
-        mock_getattr.return_value = mock_model
         mock_chat_instance = Mock()
         mock_chat_completion.return_value = mock_chat_instance
 
@@ -66,18 +61,18 @@ class TestGenAIClient(unittest.TestCase):
         # Assert
         self.assertEqual(result, mock_chat_instance)
         mock_chat_completion.assert_called_once_with(
-            model=mock_model,
+            model="gpt-4o",
             model_params={
                 "temperature": 0.7,
                 "top_p": 1.0,
                 "max_tokens": 4000
             },
+            restclient_config={"READ_TIMEOUT": None},
             extra_headers=self.ctx_mock
         )
 
     @patch('app.infra.genai.ChatCompletion')
-    @patch('app.infra.genai.getattr')
-    def test_initialize_client_with_custom_model(self, mock_getattr, mock_chat_completion):
+    def test_initialize_client_with_custom_model(self, mock_chat_completion):
         """Test initialize_client with custom model configuration"""
         # Arrange
         custom_config = {
@@ -87,8 +82,6 @@ class TestGenAIClient(unittest.TestCase):
             "max_tokens": 2000
         }
         client = GenAIClient(custom_config)
-        mock_model = Mock()
-        mock_getattr.return_value = mock_model
         mock_chat_instance = Mock()
         mock_chat_completion.return_value = mock_chat_instance
 
@@ -98,18 +91,18 @@ class TestGenAIClient(unittest.TestCase):
         # Assert
         self.assertEqual(result, mock_chat_instance)
         mock_chat_completion.assert_called_once_with(
-            model=mock_model,
+            model="gpt-3.5-turbo",
             model_params={
                 "temperature": 0.5,
                 "top_p": 0.8,
                 "max_tokens": 2000
-            }
+            },
+            restclient_config={"READ_TIMEOUT": None}
         )
 
     @patch('app.infra.genai.ChatCompletion')
-    @patch('app.infra.genai.getattr')
-    def test_initialize_client_with_invalid_model_fallback(self, mock_getattr, mock_chat_completion):
-        """Test initialize_client falls back to GPT_4O for invalid model names"""
+    def test_initialize_client_with_invalid_model_fallback(self, mock_chat_completion):
+        """Test initialize_client converts invalid model names to lowercase"""
         # Arrange
         custom_config = {
             "model": "INVALID_MODEL",
@@ -118,8 +111,6 @@ class TestGenAIClient(unittest.TestCase):
             "max_tokens": 4000
         }
         client = GenAIClient(custom_config)
-        mock_default_model = Mock()
-        mock_getattr.return_value = mock_default_model
         mock_chat_instance = Mock()
         mock_chat_completion.return_value = mock_chat_instance
         
@@ -129,23 +120,21 @@ class TestGenAIClient(unittest.TestCase):
         # Assert
         self.assertEqual(result, mock_chat_instance)
         mock_chat_completion.assert_called_once_with(
-            model=mock_default_model,
+            model="invalid-model",
             model_params={
                 "temperature": 0.7,
                 "top_p": 1.0,
                 "max_tokens": 4000
-            }
+            },
+            restclient_config={"READ_TIMEOUT": None}
         )
 
     @patch('app.infra.genai.ChatCompletion')
-    @patch('app.infra.genai.getattr')
-    def test_initialize_client_with_default_values(self, mock_getattr, mock_chat_completion):
+    def test_initialize_client_with_default_values(self, mock_chat_completion):
         """Test initialize_client uses default values when config is incomplete"""
         # Arrange
         minimal_config = {}
         client = GenAIClient(minimal_config)
-        mock_model = Mock()
-        mock_getattr.return_value = mock_model
         mock_chat_instance = Mock()
         mock_chat_completion.return_value = mock_chat_instance
 
@@ -155,12 +144,13 @@ class TestGenAIClient(unittest.TestCase):
         # Assert
         self.assertEqual(result, mock_chat_instance)
         mock_chat_completion.assert_called_once_with(
-            model=mock_model,
+            model="gpt-4o",
             model_params={
                 "temperature": 0.7,
                 "top_p": 1,          
                 "max_tokens": 4000   
-            }
+            },
+            restclient_config={"READ_TIMEOUT": None}
         )
 
     def test_generate_response_without_ctx(self):
@@ -237,11 +227,8 @@ class TestGenAIClient(unittest.TestCase):
     def test_initialize_client_logging_with_ctx(self, mock_logger):
         """Test that logging works correctly when context is provided"""
         # Arrange
-        with patch('app.infra.genai.ChatCompletion') as mock_chat_completion, \
-             patch('app.infra.genai.getattr') as mock_getattr:
+        with patch('app.infra.genai.ChatCompletion') as mock_chat_completion:
             
-            mock_model = Mock()
-            mock_getattr.return_value = mock_model
             mock_chat_instance = Mock()
             mock_chat_completion.return_value = mock_chat_instance
 
@@ -258,11 +245,8 @@ class TestGenAIClient(unittest.TestCase):
     def test_initialize_client_logging_without_ctx(self, mock_logger):
         """Test that logging works correctly when no context is provided"""
         # Arrange
-        with patch('app.infra.genai.ChatCompletion') as mock_chat_completion, \
-             patch('app.infra.genai.getattr') as mock_getattr:
+        with patch('app.infra.genai.ChatCompletion') as mock_chat_completion:
             
-            mock_model = Mock()
-            mock_getattr.return_value = mock_model
             mock_chat_instance = Mock()
             mock_chat_completion.return_value = mock_chat_instance
 
