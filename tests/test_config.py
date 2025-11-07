@@ -51,6 +51,7 @@ def test_from_dict_configuration():
             0,
             0,
             4000,
+            60000,
         ),
         config.MandateFolder("", "", ""),
     )
@@ -78,6 +79,7 @@ def test_load_configuration_success(mock_config):
             0,
             0,
             4000,
+            60000,
         ),
         config.MandateFolder("", "", ""),
     )

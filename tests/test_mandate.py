@@ -81,7 +81,7 @@ class TestMandateService(unittest.TestCase):
         context = 'This is a sample document for testing.'
         yes_no_prompt = False
 
-        mock_response = {"messages": [{"content": "This is a detailed answer"}]}
+        mock_response = {"content": [{"text": "This is a detailed answer"}]}
         self.service_mock.llm_client.generate_response = MagicMock(return_value=mock_response)
 
         # Act
@@ -105,7 +105,7 @@ class TestMandateService(unittest.TestCase):
             self.service_mock.ask_question(question="Test question", additional_prompt="Test prompt")
         self.assertIn("question and context are required", str(context.exception))
     
-        mock_response = {"messages": [{"content": "Test answer"}]}
+        mock_response = {"content": [{"text": "Test answer"}]}
         self.service_mock.llm_client.generate_response = MagicMock(return_value=mock_response)
         
         result = self.service_mock.ask_question(
@@ -122,7 +122,7 @@ class TestMandateService(unittest.TestCase):
         additional_prompt = 'Consider the mandate context.'
         context = 'This is a sample document for testing.'
         
-        mock_response = {"messages": [{"content": "Yes, this document is relevant."}]}
+        mock_response = {"content": [{"text": "Yes, this document is relevant."}]}
         self.service_mock.llm_client.generate_response = MagicMock(return_value=mock_response)
         
         # Act
@@ -154,7 +154,7 @@ class TestMandateService(unittest.TestCase):
         self.service_mock.llm_client.generate_response = MagicMock()
         self.service_mock.llm_client.generate_response.side_effect = [
             Exception("API error"),  # First attempt fails
-            {"messages": [{"content": "Success after retry"}]}
+            {"content": [{"text": "Success after retry"}]}
         ]
         
         # Act
@@ -201,7 +201,7 @@ class TestMandateService(unittest.TestCase):
         additional_prompt = 'Test prompt'
         context = 'Test context'
         
-        self.service_mock.llm_client.generate_response = MagicMock(return_value={"messages": [{"content": "Yes, it is mandatory."}]})
+        self.service_mock.llm_client.generate_response = MagicMock(return_value={"content": [{"text": "Yes, it is mandatory."}]})
         answer = self.service_mock.ask_question(
             question=question,
             additional_prompt=additional_prompt,
@@ -210,7 +210,7 @@ class TestMandateService(unittest.TestCase):
         )
         self.assertEqual(answer, "Sí")
         
-        self.service_mock.llm_client.generate_response = MagicMock(return_value={"messages": [{"content": "Sí, es obligatorio."}]})
+        self.service_mock.llm_client.generate_response = MagicMock(return_value={"content": [{"text": "Sí, es obligatorio."}]})
         answer = self.service_mock.ask_question(
             question=question,
             additional_prompt=additional_prompt,
@@ -219,7 +219,7 @@ class TestMandateService(unittest.TestCase):
         )
         self.assertEqual(answer, "Sí")
         
-        self.service_mock.llm_client.generate_response = MagicMock(return_value={"messages": [{"content": "No, it is not mandatory."}]})
+        self.service_mock.llm_client.generate_response = MagicMock(return_value={"content": [{"text": "No, it is not mandatory."}]})
         answer = self.service_mock.ask_question(
             question=question,
             additional_prompt=additional_prompt,
@@ -228,7 +228,7 @@ class TestMandateService(unittest.TestCase):
         )
         self.assertEqual(answer, "No")
 
-        self.service_mock.llm_client.generate_response = MagicMock(return_value={"messages": [{"content": "It depends on the circumstances."}]})
+        self.service_mock.llm_client.generate_response = MagicMock(return_value={"content": [{"text": "It depends on the circumstances."}]})
         answer = self.service_mock.ask_question(
             question=question,
             additional_prompt=additional_prompt,

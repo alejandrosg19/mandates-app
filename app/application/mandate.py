@@ -197,7 +197,7 @@ class Service:
         while retry_count <= max_retries:
             try:
                 response = self.llm_client.generate_response(messages, self.ctx)
-                answer = response["messages"][0]["content"]
+                answer = response["content"][0]["text"]
                 break
                 
             except Exception as e:

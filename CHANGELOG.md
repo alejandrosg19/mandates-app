@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix genai bug [`BARI-27010`](https://mercadolibre.atlassian.net/browse/BARI-27010)
+
 ## [0.5.1] - 2025-10-27
 
 ### Dependency Upgrades
