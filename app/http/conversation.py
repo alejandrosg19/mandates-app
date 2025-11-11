@@ -92,9 +92,9 @@ class ConversationBlueprint:
             try:
                 result = self.conversation_service.get_conversation(conversation_id)
             except repository.NotFoundError:
-                return "", 404
+                return {"error": "Conversation not found"}, 404
             except repository.RepositoryError:
-                return "", 500
+                return {"error": "Database error"}, 500
             
             return result, 200
         
@@ -106,6 +106,9 @@ class ConversationBlueprint:
                 return {"error": "User authentication required. Please provide X-User-ID header."}, 401
                 
             data = flask.request.json
+            
+            if not data or "message" not in data:
+                return {"error": "Message is required"}, 400
 
             try:
                 response = self.conversation_service.send_message(
@@ -113,10 +116,10 @@ class ConversationBlueprint:
                     data["message"]
                 )
             except repository.NotFoundError:
-                return "", 404
+                return {"error": "Conversation not found"}, 404
             except repository.RepositoryError:
-                return "", 500
-            except ValueError:
-                return "", 500
+                return {"error": "Database error"}, 500
+            except ValueError as e:
+                return {"error": str(e)}, 500
 
             return response, 200

@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.3] - 2025-11-11
+
+### Fixed
+
+- Fix genai response in messages [`BARI-27108`](https://mercadolibre.atlassian.net/browse/BARI-27108)
+
 ## [0.5.2] - 2025-11-07
 
 ### Fixed

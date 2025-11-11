@@ -71,16 +71,19 @@ class Service:
         
         return self.conversation_repository.add(conversation)
     
-    def get_conversation(self, conversation_id: str) -> Conversation:
+    def get_conversation(self, conversation_id: str) -> Optional[Dict[str, Any]]:
         """Get a conversation by ID
         
         Args:
             conversation_id: ID of the conversation to retrieve
             
         Returns:
-            Conversation or None if not found
+            Dictionary representation of the conversation or None if not found
         """
-        return self.conversation_repository.find_by_id(conversation_id)
+        conversation = self.conversation_repository.find_by_id(conversation_id)
+        if conversation is None:
+            return None
+        return conversation.to_dict()
         
     def get_last_conversation(self, mandate_id: str, user_id: str) -> Optional[Conversation]:
         """Get the latest conversation for a specific mandate and user
@@ -212,7 +215,7 @@ class Service:
 
         try:
             response = self.genai_client.generate_response(messages)
-            ai_response = response["messages"][0]["content"]
+            ai_response = response["content"][0]["text"]
             
             message = self.add_message(conversation, "assistant", ai_response)
             
