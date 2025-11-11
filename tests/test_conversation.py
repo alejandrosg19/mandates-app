@@ -91,7 +91,7 @@ class TestConversationService(unittest.TestCase):
         result = self.service.get_conversation(self.conversation_id)
         
         # Assert
-        self.assertEqual(result, self.conversation)
+        self.assertEqual(result, self.conversation.to_dict())
         self.conversation_repository.find_by_id.assert_called_once_with(self.conversation_id)
 
     def test_get_conversation_not_found(self):
@@ -177,7 +177,7 @@ class TestConversationService(unittest.TestCase):
         self.conversation_repository.find_by_id.return_value = conversation
         self.mandate_repository.find_by_id.return_value = self.mandate
         self.genai_client.generate_response.return_value = {
-            "messages": [{"content": ai_response}]
+            "content": [{"text": ai_response}]
         }
         
         # Act
@@ -186,7 +186,9 @@ class TestConversationService(unittest.TestCase):
             result = self.service.send_message(self.conversation_id, user_question)
         
         # Assert
+        self.assertIsInstance(result, dict)
         self.assertEqual(result.get("content"), ai_response)
+        self.assertEqual(result.get("role"), "assistant")
         self.conversation_repository.find_by_id.assert_called_once_with(self.conversation_id)
         self.mandate_repository.find_by_id.assert_called_once_with(self.mandate_id)
         self.genai_client.generate_response.assert_called_once()

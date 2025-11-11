@@ -115,6 +115,69 @@ class TestConversationBlueprint(unittest.TestCase):
         # Assert
         self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
     
+    def test_get_last_conversation(self):
+        """Test getting the last conversation for a mandate and user"""
+        # Arrange
+        conversation_dict = {
+            "id": self.conversation_id,
+            "mandate_id": self.mandate_id,
+            "user_id": self.user_id,
+            "messages": []
+        }
+        self.mock_conversation_service.get_last_conversation.return_value = conversation_dict
+        
+        # Act
+        response = self.client.get(
+            f"/mandates/{self.mandate_id}/conversations/last",
+            headers={"X-User-ID": self.user_id}
+        )
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.mock_conversation_service.get_last_conversation.assert_called_with(
+            self.mandate_id, self.user_id
+        )
+    
+    def test_get_last_conversation_not_found(self):
+        """Test getting last conversation when none exists"""
+        # Arrange
+        self.mock_conversation_service.get_last_conversation.return_value = None
+        
+        # Act
+        response = self.client.get(
+            f"/mandates/{self.mandate_id}/conversations/last",
+            headers={"X-User-ID": self.user_id}
+        )
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
+    
+    def test_get_last_conversation_without_user_id(self):
+        """Test getting last conversation without user ID"""
+        # Act
+        response = self.client.get(f"/mandates/{self.mandate_id}/conversations/last")
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+    
+    def test_get_last_conversation_repository_error(self):
+        """Test getting last conversation with repository error"""
+        # Arrange
+        self.mock_conversation_service.get_last_conversation.side_effect = repository.RepositoryError("Database error")
+        
+        # Act
+        response = self.client.get(
+            f"/mandates/{self.mandate_id}/conversations/last",
+            headers={"X-User-ID": self.user_id}
+        )
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
+    
     def test_create_conversation(self):
         """Test creating a new conversation"""
         # Arrange
@@ -145,10 +208,42 @@ class TestConversationBlueprint(unittest.TestCase):
         self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
         self.mock_conversation_service.create_conversation.assert_not_called()
     
-    def test_create_conversation_service_error(self):
-        """Test creating a conversation when the service raises an error"""
+    def test_create_conversation_mandate_not_found(self):
+        """Test creating a conversation when mandate is not found"""
         # Arrange
-        self.mock_conversation_service.create_conversation.side_effect = ValueError("Mandate not found")
+        self.mock_conversation_service.create_conversation.side_effect = repository.NotFoundError("Mandate not found")
+        
+        # Act
+        response = self.client.post(
+            f"/mandates/{self.mandate_id}/conversations",
+            headers={"X-User-ID": self.user_id}
+        )
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
+    
+    def test_create_conversation_repository_error(self):
+        """Test creating a conversation with repository error"""
+        # Arrange
+        self.mock_conversation_service.create_conversation.side_effect = repository.RepositoryError("Database error")
+        
+        # Act
+        response = self.client.post(
+            f"/mandates/{self.mandate_id}/conversations",
+            headers={"X-User-ID": self.user_id}
+        )
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
+    
+    def test_create_conversation_value_error(self):
+        """Test creating a conversation when the service raises a ValueError"""
+        # Arrange
+        self.mock_conversation_service.create_conversation.side_effect = ValueError("Invalid input")
         
         # Act
         response = self.client.post(
@@ -183,6 +278,14 @@ class TestConversationBlueprint(unittest.TestCase):
         
         self.mock_conversation_service.get_conversation.assert_called_with(self.conversation_id)
     
+    def test_get_conversation_without_user_id(self):
+        """Test getting a conversation without user ID"""
+        # Act
+        response = self.client.get(f"/mandates/conversations/{self.conversation_id}")
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+    
     def test_get_conversation_not_found(self):
         """Test getting a non-existent conversation"""
         # Arrange
@@ -196,6 +299,24 @@ class TestConversationBlueprint(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
+    
+    def test_get_conversation_repository_error(self):
+        """Test getting a conversation with repository error"""
+        # Arrange
+        self.mock_conversation_service.get_conversation.side_effect = repository.RepositoryError("Database error")
+        
+        # Act
+        response = self.client.get(
+            f"/mandates/conversations/{self.conversation_id}",
+            headers={"X-User-ID": self.user_id}
+        )
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
     
     def test_get_conversation_forbidden(self):
         """Test getting a conversation owned by a different user"""        
@@ -221,7 +342,13 @@ class TestConversationBlueprint(unittest.TestCase):
         """Test sending a message in a conversation"""
         # Arrange
         message = "What is the main requirement in this mandate?"
-        ai_response = {"content": "Based on the mandate, the main requirement is..."}
+        ai_response = {
+            "id": str(uuid.uuid4()),
+            "conversation_id": self.conversation_id,
+            "role": "assistant",
+            "content": "Based on the mandate, the main requirement is...",
+            "created_at": datetime.now().isoformat()
+        }
 
         self.mock_conversation_service.send_message.return_value = ai_response
         
@@ -234,30 +361,53 @@ class TestConversationBlueprint(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, HTTPStatus.OK)
+        data = json.loads(response.data)
+        self.assertEqual(data["role"], "assistant")
+        self.assertIn("content", data)
         
         self.mock_conversation_service.send_message.assert_called_with(
             self.conversation_id, message
         )
     
-    def test_send_message_with_validation(self):
-        """Test sending a message with proper validation"""        
-        # Arrange
-        message = "Valid message"
-        ai_response = {"content": "Valid response"}
-        self.mock_conversation_service.send_message.return_value = ai_response
-        
+    def test_send_message_without_user_id(self):
+        """Test sending a message without user ID"""
         # Act
         response = self.client.post(
             f"/mandates/conversations/{self.conversation_id}/messages",
-            json={"message": message},
+            json={"message": "Hello"}
+        )
+        
+        # Assert
+        self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+        self.mock_conversation_service.send_message.assert_not_called()
+    
+    def test_send_message_without_message_field(self):
+        """Test sending a message without the message field"""
+        # Act
+        response = self.client.post(
+            f"/mandates/conversations/{self.conversation_id}/messages",
+            json={},
             headers={"X-User-ID": self.user_id}
         )
         
         # Assert
-        self.assertEqual(response.status_code, HTTPStatus.OK)
-        self.mock_conversation_service.send_message.assert_called_once_with(
-            self.conversation_id, message
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
+        self.mock_conversation_service.send_message.assert_not_called()
+    
+    def test_send_message_with_empty_body(self):
+        """Test sending a message with empty body (no Content-Type header)"""
+        # Act
+        response = self.client.post(
+            f"/mandates/conversations/{self.conversation_id}/messages",
+            headers={"X-User-ID": self.user_id}
         )
+        
+        # Assert
+        # Flask returns 415 (Unsupported Media Type) when no Content-Type header is provided
+        self.assertEqual(response.status_code, HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+        self.mock_conversation_service.send_message.assert_not_called()
     
     def test_send_message_conversation_not_found(self):
         """Test sending a message to a non-existent conversation"""
@@ -273,11 +423,13 @@ class TestConversationBlueprint(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
     
-    def test_send_message_forbidden(self):
-        """Test sending a message to a conversation owned by a different user"""
+    def test_send_message_repository_error(self):
+        """Test sending a message with repository error"""
         # Arrange
-        self.mock_conversation_service.send_message.side_effect = ValueError("User not authorized")
+        self.mock_conversation_service.send_message.side_effect = repository.RepositoryError("Database error")
         
         # Act
         response = self.client.post(
@@ -288,9 +440,11 @@ class TestConversationBlueprint(unittest.TestCase):
         
         # Assert
         self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
     
-    def test_send_message_service_error(self):
-        """Test sending a message when the service raises an error"""
+    def test_send_message_value_error(self):
+        """Test sending a message when the service raises a ValueError"""
         # Arrange
         self.mock_conversation_service.send_message.side_effect = ValueError("Error generating response")
         
@@ -301,4 +455,7 @@ class TestConversationBlueprint(unittest.TestCase):
             headers={"X-User-ID": self.user_id}
         )
         
+        # Assert
         self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
+        data = json.loads(response.data)
+        self.assertIn("error", data)
